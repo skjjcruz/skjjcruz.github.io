@@ -3,12 +3,24 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="dhq-build" content="b194a-e4dc0363af">
+    <meta name="dhq-build" content="b194a-2b12ec03b5">
     <meta name="dhq-engine-v" content="84df339ff0">
     <meta name="dhq-proj-model" content="6532543f1fba">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://dhq-lab.pages.dev/data/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://sxshiqyxhhifvtfqawbq.supabase.co https://hovnqztlbsgsywrbidbh.supabase.co https://api.openai.com https://api.anthropic.com https://generativelanguage.googleapis.com https://api.sleeper.app https://api.sleeper.com https://dhq-lab.pages.dev https://site.api.espn.com https://sports.core.api.espn.com https://api.myfantasyleague.com https://*.myfantasyleague.com https://lm-api-reads.fantasy.espn.com https://site.web.api.espn.com https://fantasysports.yahooapis.com https://api.fantasycalc.com https://*.sentry.io; worker-src 'self' blob:; frame-src https://www.youtube-nocookie.com; base-uri 'self'; object-src 'none';">
 
+    <script>/* Front Door source (owner ask 2026-11-29): this page forwards a new visitor to landing.html,
+       which loses where they came from. Save it for the visit first (js/shared/front-visit.js reads it). */
+    (function () {
+      try {
+        var s = window.sessionStorage; if (!s || s.getItem('dhq_entry_v1')) return;
+        var e = { source: 'direct' }, r = document.referrer ? new URL(document.referrer).hostname : '';
+        if (r && r !== location.hostname) e.source = r.replace(/^www\./, '').slice(0, 60);
+        var q = new URLSearchParams(location.search);
+        ['utm_source', 'utm_medium', 'utm_campaign'].forEach(function (k) { var v = q.get(k); if (v) e[k] = v.slice(0, 60); });
+        s.setItem('dhq_entry_v1', JSON.stringify(e));
+      } catch (x) { /* no storage: the visit just has no source */ }
+    })();</script>
     <!-- Early auth gate: bounce signed-out visitors to the sign-in page BEFORE the
          React/Babel app (~80 modules, multi-second in-browser compile) loads, so
          they don't sit on the splash screen waiting only to be redirected. Mirrors
@@ -3199,7 +3211,7 @@ WRShared.preloadMany(WR_SHARED_FILES);
 <!-- 1a3. Live update — picks up a new deploy in a running page / resumed app (plain JS; replaces update-sentinel.js) -->
 <script src="js/shared/live-update.js?v=f09653177c"></script>
 <!-- 1a4. Front Door tracking: a visitor who came through the front page or a free tool is linked to who they are here (visitor_linked, once). War Room-only users send nothing. -->
-<script src="js/shared/front-visit.js?v=a94840223e"></script>
+<script src="js/shared/front-visit.js?v=4fed71a4f4"></script>
 <script>try { if (window.DHQVisit) window.DHQVisit.link(); } catch (e) { /* never in the way */ }</script>
 <!-- 1b. Format/phase skin contract for league-type-aware modules -->
 <script src="js/league-skin.js?v=4cb12026c6"></script>

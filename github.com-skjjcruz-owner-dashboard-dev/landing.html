@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="dhq-build" content="b194a-e4dc0363af">
+<meta name="dhq-build" content="b194a-2b12ec03b5">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://sxshiqyxhhifvtfqawbq.supabase.co https://hovnqztlbsgsywrbidbh.supabase.co https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://dhq-lab.pages.dev https://api.sleeper.app https://api.myfantasyleague.com https://*.myfantasyleague.com https://lm-api-reads.fantasy.espn.com https://fantasysports.yahooapis.com https://*.sentry.io; worker-src 'self' blob:; base-uri 'self'; object-src 'none';">
 <title>Dynasty HQ — Generic advice stops here.</title>
@@ -1131,7 +1131,7 @@ a.fg-entry { text-decoration: none; }
 </div>
   <script src="vendor/supabase.min.js?v=7d46902303"></script>
   <!-- Front Door tracking (owner ask 2026-11-20): one visitor id across the front page and the free tools. -->
-  <script src="js/shared/front-visit.js?v=a94840223e"></script>
+  <script src="js/shared/front-visit.js?v=4fed71a4f4"></script>
   <script>
     const FW_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN4c2hpcXl4aGhpZnZ0ZnFhd2JxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI3MTExMzAsImV4cCI6MjA4ODI4NzEzMH0.zJi9W986ZLaANiZN6pt6ReFwaQU6yPeidsERIWo2ibI';
     const SUPABASE_URL = 'https://sxshiqyxhhifvtfqawbq.supabase.co';
@@ -1300,6 +1300,7 @@ a.fg-entry { text-decoration: none; }
         const p = document.querySelector('.platform button[aria-pressed="true"]');
         return { target: 'war_room', platform: (p && p.dataset.platform) || 'sleeper' };
       }
+      if (el.dataset && el.dataset.platform && el.closest('.platform')) return { target: 'platform', platform: el.dataset.platform };
       if (el.id === 'merchBtn') return { target: 'merch' };
       if (el.id === 'authBack') return { target: 'my_leagues' };
       if (el.hasAttribute('data-ai-signup')) return { target: 'ask_ai', placement: el.classList.contains('fg-announce') ? 'banner' : 'button' };
@@ -1321,12 +1322,40 @@ a.fg-entry { text-decoration: none; }
     document.addEventListener('click', (evt) => {
       try {
         if (!window.DHQVisit || LANDING_EDITOR_PREVIEW) return;
-        const el = evt.target.closest?.('.fg-main a, .fg-footer a, .fg-header button, .fg-footer button, #btnGuest, #authBack, [data-ai-signup]');
+        const el = evt.target.closest?.('.fg-main a, .fg-footer a, .fg-header button, .fg-footer button, #btnGuest, #authBack, [data-ai-signup], .platform button');
         if (!el) return;
         const meta = frontTarget(el);
         if (meta) window.DHQVisit.track('front_clicked', { module: 'landing', widget: null, meta });
       } catch (e) {}
     }, { capture: true });
+
+    // Reading counts too (owner ask 2026-11-29). A visitor who scrolls through the page or reads it for a
+    // while never tapped anything, so they read "looked only" next to a robot that loaded the page once.
+    // landing_scrolled: the first time past a quarter of the page, and past three quarters (depth 25 / 75).
+    // landing_left: on leaving or hiding the page, the seconds it was on screen and the deepest scroll.
+    // username_typed: the first keystroke in the War Room box's username field.
+    (function readTracking() {
+      try {
+        if (!window.DHQVisit || LANDING_EDITOR_PREVIEW) return;
+        const T = (name, meta) => { try { window.DHQVisit.track(name, { module: 'landing', widget: null, meta }); } catch (e) {} };
+        let since = document.visibilityState === 'visible' ? Date.now() : 0, shownMs = 0, depth = 0, marked = 0;
+        const pct = () => { const d = document.documentElement, h = Math.max(1, d.scrollHeight - window.innerHeight); return Math.max(0, Math.min(100, Math.round(100 * window.scrollY / h))); };
+        window.addEventListener('scroll', () => {
+          const d = pct(); if (d > depth) depth = d;
+          const mark = depth >= 75 ? 75 : depth >= 25 ? 25 : 0;
+          if (mark > marked) { marked = mark; T('landing_scrolled', { depth: mark }); }
+        }, { passive: true });
+        const leave = () => {
+          if (since) { shownMs += Date.now() - since; since = 0; }
+          const secs = Math.round(shownMs / 1000); shownMs = 0;
+          if (secs >= 1) T('landing_left', { secs, depth });
+        };
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leave(); else since = Date.now(); });
+        window.addEventListener('pagehide', leave);
+        const key = document.getElementById('league-key');
+        if (key) key.addEventListener('input', function once() { key.removeEventListener('input', once); const p = document.querySelector('.platform button[aria-pressed="true"]'); T('username_typed', { platform: (p && p.dataset.platform) || 'sleeper' }); });
+      } catch (e) {}
+    })();
 
     const WARROOM_URL = 'index.html';
     const AUTH_KEY = 'od_auth_v1';
