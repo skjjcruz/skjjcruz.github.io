@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="dhq-build" content="b194a-64bbf29284">
+<meta name="dhq-build" content="b194a-e4dc0363af">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://sxshiqyxhhifvtfqawbq.supabase.co https://hovnqztlbsgsywrbidbh.supabase.co https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://dhq-lab.pages.dev https://api.sleeper.app https://api.myfantasyleague.com https://*.myfantasyleague.com https://lm-api-reads.fantasy.espn.com https://fantasysports.yahooapis.com https://*.sentry.io; worker-src 'self' blob:; base-uri 'self'; object-src 'none';">
 <title>Dynasty HQ — Generic advice stops here.</title>
@@ -871,8 +871,12 @@ a.fg-entry { text-decoration: none; }
         var mk = localStorage.getItem('dhq_pro_mark_v1') || '', br = document.querySelector('.fg-brand');
         if (br && /^(account|legacy):/.test(st) && mk === st + '|1') { br.classList.add('is-pro'); br.setAttribute('aria-label', 'Dynasty HQ Pro'); }
       } catch (e) { /* no mark */ }
-      if (!b || /^(account|legacy):/.test(st)) return;
-      b.textContent = 'Join for Free'; b.setAttribute('data-open-sheet', 'signup');
+      if (!b) return;
+      /* Owner ask 2026-11-29: two labels only. A member (an account has signed in on this device) sees
+         "Open War Room": it opens the War Room when the session is live, else the sign-in sheet. Everyone
+         else sees "Join for FREE" (opens sign-up). */
+      if (/^(account|legacy):/.test(st)) { b.textContent = 'Open War Room'; return; }
+      b.textContent = 'Join for FREE'; b.setAttribute('data-open-sheet', 'signup');
     })();</script>
   </header>
 
