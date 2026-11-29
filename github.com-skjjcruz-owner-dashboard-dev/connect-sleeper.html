@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="dhq-build" content="b194a-2b12ec03b5">
+  <meta name="dhq-build" content="b194a-5a9ecd3228">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://sxshiqyxhhifvtfqawbq.supabase.co https://api.sleeper.app https://api.myfantasyleague.com https://*.myfantasyleague.com https://lm-api-reads.fantasy.espn.com https://fantasysports.yahooapis.com https://*.sentry.io; worker-src 'self' blob:; base-uri 'self'; object-src 'none';">
   <title>Dynasty HQ — Connect your leagues</title>
@@ -436,7 +436,22 @@
       localStorage.setItem(PROFILE_KEY, JSON.stringify({ ...getProfile(), ...patch }));
     }
 
+    // A failed connect is recorded (owner ask 2026-11-29: of 8 visits to this page since Nov 15 only 5
+    // connected, and nothing said why the rest stopped). The reason and the platform only: never what
+    // they typed.
+    function connectFailReason(m) {
+      m = String(m || '');
+      if (/^Enter your/.test(m)) return 'nothing_entered';
+      if (/couldn't find/.test(m)) return 'not_found';
+      if (/private/.test(m)) return 'private_league';
+      if (/rejected those cookies/.test(m)) return 'bad_cookies';
+      if (/Network error|couldn't reach/.test(m)) return 'network';
+      return 'other';
+    }
     function showAlert(type, message) {
+      if (type === 'error') {
+        try { trackConnectEvent('connect_failed', null, { reason: connectFailReason(message), platform: /MFL|MyFantasyLeague/.test(message) ? 'mfl' : /ESPN/.test(message) ? 'espn' : 'sleeper' }); } catch (e) { /* never in the way */ }
+      }
       const el = document.getElementById('alert');
       el.className = 'alert alert-' + type + ' show';
       el.textContent = message;
