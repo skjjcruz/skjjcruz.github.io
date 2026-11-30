@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="dhq-build" content="b194a-5a9ecd3228">
+  <meta name="dhq-build" content="b194a-e44692e42f">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://sxshiqyxhhifvtfqawbq.supabase.co https://api.sleeper.app https://api.myfantasyleague.com https://*.myfantasyleague.com https://lm-api-reads.fantasy.espn.com https://fantasysports.yahooapis.com https://*.sentry.io; worker-src 'self' blob:; base-uri 'self'; object-src 'none';">
   <title>Dynasty HQ — Connect your leagues</title>
@@ -155,7 +155,7 @@
   <!-- Live update: reloads onto a new deploy at a safe moment (js/shared/live-update.js) -->
   <script src="js/shared/live-update.js?v=f09653177c"></script>
   <!-- Front Door tracking (owner ask 2026-11-20): link a front-page / free-tool visitor to the name they give here. -->
-  <script src="js/shared/front-visit.js?v=4fed71a4f4"></script>
+  <script src="js/shared/front-visit.js?v=afa58ea475"></script>
 </head>
 <body>
   <main class="card">
@@ -292,7 +292,9 @@
         const ua = navigator.userAgent || '';
         const ipadDesktop = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
         const apple = /iPhone|iPad|iPod/.test(ua) || ipadDesktop;
-        return apple && /AppleWebKit/.test(ua) && !/Safari\//.test(ua) ? 'ios_app' : 'web';
+        // A social app's own browser (Instagram, Facebook, X ...) also lacks Safari/: that is a website visit.
+        const social = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Twitter|musical_ly|BytedanceWebview|TikTok|Snapchat|LinkedInApp|Reddit|Discord|Threads|Barcelona|\bGSA\//i.test(ua);
+        return apple && /AppleWebKit/.test(ua) && !/Safari\//.test(ua) && !social ? 'ios_app' : 'web';
       } catch { return 'web'; }
     }
     function isGuest() {
@@ -359,6 +361,10 @@
               sleeperUsername: username || null,
               surface: detectSurface(),
               host: location.hostname || null,
+              // The front-page visit this connect belongs to (visitor id, where they came from), 2026-11-30.
+              ...(function () { const o = {}; try { const v = localStorage.getItem('dhq_visitor_v1'); if (v && /^v_[a-z0-9]{12}$/.test(v)) o.visitor = v; } catch (e) {}
+                try { const e = JSON.parse(sessionStorage.getItem('dhq_entry_v1') || 'null'); if (e) ['source', 'inapp', 'utm_source', 'utm_medium', 'utm_campaign'].forEach(k => { if (typeof e[k] === 'string') o[k] = e[k].slice(0, 60); }); } catch (e) {}
+                return o; })(),
               ...(dhqInternalTag() ? { internal: dhqInternalTag() } : {}),
               ...(buildId() ? { build: buildId() } : {}),
               ...(metadata || {}),
