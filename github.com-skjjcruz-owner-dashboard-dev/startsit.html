@@ -109,6 +109,7 @@ button,input,select{font:inherit;color:inherit}
 .ss-opt[aria-selected="true"],.ss-opt:hover{background:rgba(212,175,55,.1)}
 .ss-opt.on{opacity:.35;pointer-events:none}
 .ss-none{padding:14px 10px;font-size:13.5px;color:var(--faint)}
+.ss-none a{color:var(--gold);font-weight:600}
 .ss-btn{background:transparent;border:1px solid var(--line2);color:var(--silver);font:600 13px var(--body);padding:11px 14px;border-radius:var(--r-sm);cursor:pointer;white-space:nowrap}
 .ss-btn:hover{color:var(--white);border-color:rgba(212,175,55,.45)}
 .ss-btn[hidden]{display:none}
@@ -375,6 +376,12 @@ button,input,select{font:inherit;color:inherit}
   .brand span{font-size:16px;letter-spacing:.025em;white-space:nowrap}
   .back{min-height:44px;padding:0 14px;font-size:13px;border-radius:30px}
 }
+
+/* My Players stands out (owner ask 2026-12-04): gold outline and text, solid gold when selected. */
+.mine[data-pos="MINE"], .mine[data-showpos="MINE"], #mineTab { color:#D4AF37 !important; background:rgba(212,175,55,.10) !important; box-shadow:inset 0 0 0 1px rgba(212,175,55,.65) !important; font-weight:700 !important; }
+.mine[data-pos="MINE"]::before, .mine[data-showpos="MINE"]::before, #mineTab::before { content:'\2605\00a0'; }
+.mine[data-pos="MINE"][aria-pressed="true"], .mine[data-showpos="MINE"][aria-pressed="true"], #mineTab.on { color:#08090C !important; background:#D4AF37 !important; box-shadow:none !important; }
+.mine[data-pos="MINE"]:disabled { opacity:.5; }
 </style>
 <link rel="stylesheet" href="player-card/dhq-player-card.css?v=20261119card4">
 <script src="player-card/dhq-player-card.js?v=20261119card4" defer></script>
@@ -421,6 +428,7 @@ button,input,select{font:inherit;color:inherit}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="js/shared/front-visit.js?v=20261120fv1"></script>
+<script src="my-players.js?v=20261204mp1"></script>
 <script>
 (function () {
   // ── Source league: the engine server's finished values ───────────────────
@@ -1016,23 +1024,32 @@ button,input,select{font:inherit;color:inherit}
   // Position buttons (owner ask 2026-11-13): browse a whole position, best
   // DHQ projection first, for anyone who can't spell the name.
   function drawPos() {
-    var list = ['ALL', 'QB', 'RB', 'WR', 'TE', 'K'].concat(S.idp === '1' ? ['DL', 'LB', 'DB'] : []);
+    var list = ['ALL', 'QB', 'RB', 'WR', 'TE', 'K'].concat(S.idp === '1' ? ['DL', 'LB', 'DB'] : []).concat(['MINE']);   // MINE: My Players (my-players.js)
     if (M.pos && list.indexOf(M.pos) < 0) M.pos = null;
     var off = PICKS.length >= MAX_PICKS;
     $('posSeg').classList.toggle('idp', list.length > 6);
     $('posSeg').innerHTML = '<span class="ss-pos-k">Browse</span>' + list.map(function (p) {
-      return '<button type="button" data-pos="' + p + '" aria-pressed="' + (M.pos === p) + '"' + (off ? ' disabled' : '') + '>' + (p === 'ALL' ? 'All' : p) + '</button>';
+      return '<button type="button" data-pos="' + p + '" aria-pressed="' + (M.pos === p) + '"' + (off ? ' disabled' : '') + (p === 'MINE' ? ' class="mine"' : '') + '>' + (p === 'ALL' ? 'All' : p === 'MINE' ? 'My Players' : p) + '</button>';
     }).join('');
   }
   function projOf(p) { return W && !W.failed ? pts(weekProj(W, 'dhq', p.id, p.pos), p.pos) : null; }
   function drawMenu() {
     var q = $('q').value.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim(), pool = SEARCH.filter(function (p) { return S.idp === '1' || !IDP[p.pos]; });
-    var head, cap = 8, bp = M.pos && M.pos !== 'ALL' ? M.pos : null;
+    var head, cap = 8, MP = window.DHQMyPlayers, mine = M.pos === 'MINE', bp = M.pos && M.pos !== 'ALL' && !mine ? M.pos : null;
     if (bp) pool = pool.filter(function (p) { return p.pos === bp; });
+    // My Players: only the players on the signed-in member's Sleeper rosters (my-players.js)
+    if (mine) {
+      var mm = MP ? MP.message('startsit') : 'My Players is not available right now.';
+      if (mm) { M.list = []; M.at = -1; $('menu').innerHTML = '<div class="ss-mbar" role="presentation"><div class="ss-mhead">My Players</div><button type="button" class="ss-mdone" data-done>Done</button></div><div class="ss-none ss-mine-msg" role="presentation">' + mm + '</div>'; $('menu').hidden = false; $('q').setAttribute('aria-expanded', 'true'); return; }
+      pool = pool.filter(function (p) { return MP.ids.has(String(p.id)); });
+    }
     if (q) {
       pool = pool.filter(function (p) { return p.key.indexOf(q) === 0 || p.key.indexOf(' ' + q) > -1 || p.team.toLowerCase() === q; });
-      head = pool.length ? (bp ? bp + 's' : 'Players') + ' matching "' + esc($('q').value.trim()) + '"' : '';
+      head = pool.length ? (bp ? bp + 's' : mine ? 'Your players' : 'Players') + ' matching "' + esc($('q').value.trim()) + '"' : '';
       cap = M.pos ? 400 : 20;
+    } else if (mine) {
+      head = 'Your players, best DHQ projection first \u00b7 ' + pool.length + ' players';
+      cap = 400;
     } else if (M.pos) {
       head = bp ? 'Every ' + bp + ', best DHQ projection first \u00b7 ' + pool.length + ' players' : 'Top 150 by DHQ projection \u00b7 pick a position to see everyone';
       cap = bp ? 400 : 150;
@@ -1075,6 +1092,7 @@ button,input,select{font:inherit;color:inherit}
   }
   $('q').addEventListener('input', drawMenu);
   $('posSeg').addEventListener('mousedown', function (e) { if (e.target.closest('[data-pos]')) e.preventDefault(); });   // keep focus in the box
+  if (window.DHQMyPlayers) window.DHQMyPlayers.load().then(function () { if (M.pos === 'MINE' && !$('menu').hidden) drawMenu(); });
   $('posSeg').addEventListener('click', function (e) {
     var b = e.target.closest('[data-pos]'); if (!b || b.disabled) return;
     M.pos = M.pos === b.dataset.pos ? null : b.dataset.pos;   // tap again to clear

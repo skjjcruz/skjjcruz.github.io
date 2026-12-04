@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'">
+<title>DHQ NFL News</title>
+<!-- DHQ NFL News (owner ask 2026-12-04): the Media Center's NFL News box as
+     a page of its own, for GRID 32's "News" tab on Substack
+     (https://www.dhqfootball.com/news). Same look as media-center.html; the
+     box itself is nfl-news-box.html?embed (a same-site frame, so frame-src
+     'self'; the box fetches the news itself, under its own CSP). Ported from
+     the Lab (skjjcruz/DHQ-Web-Page) 2026-12-04. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #08090C; --panel: rgba(21,20,15,.78); --panel-head: rgba(27,25,16,.72); --line: rgba(255,255,255,.08); --line-strong: rgba(255,255,255,.14);
+    --gold-line: rgba(212,175,55,.26); --gold-line-strong: rgba(212,175,55,.5);
+    --text: #ECEEF2; --muted: #9AA0AB; --gold: #D4AF37;
+    --card-radius-sm: 8px; --card-radius: 10px;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font: 15px/1.45 'DM Sans', system-ui, -apple-system, Segoe UI, Roboto, sans-serif; overflow-x: clip; }
+  /* The DHQ crest as a gold ghost behind the page, the same treatment as the
+     front page's .brandwash (landing.html). */
+  .brandwash { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: url("img/logo.png") no-repeat center 18% / min(720px, 86vw) auto;
+    opacity: .13; mix-blend-mode: screen; filter: blur(4px);
+    -webkit-mask-image: radial-gradient(125% 105% at 50% 20%, #000 26%, transparent 74%);
+    mask-image: radial-gradient(125% 105% at 50% 20%, #000 26%, transparent 74%); }
+  .wrap { position: relative; z-index: 1; max-width: 1240px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top, 0px)) max(5vw, 16px, env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) max(5vw, 16px, env(safe-area-inset-left, 0px)); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--gold); text-decoration: none; font: 700 18px 'Rajdhani', sans-serif; letter-spacing: .08em; }
+  .brand img { width: 34px; height: 34px; border-radius: var(--card-radius-sm, 8px); }
+  .back { color: var(--gold); text-decoration: none; border: 1px solid rgba(212,175,55,.55); border-radius: 999px; padding: 8px 16px; font-weight: 600; font-size: 14px; }
+  .back:hover { filter: brightness(1.15); }
+  h1 { margin: 0 0 4px; font: 700 clamp(32px, 5vw, 48px)/1.05 'Rajdhani', sans-serif; letter-spacing: .01em; }
+  h1 span { color: var(--gold); }
+  .sub { margin: 0 0 24px; color: var(--muted); font-size: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px; }
+  .panel { background: linear-gradient(180deg, rgba(212,175,55,.035), rgba(212,175,55,0) 40%), var(--panel); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); border: 1px solid var(--gold-line); border-radius: var(--card-radius, 10px); box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 14px 34px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.4); display: flex; flex-direction: column; height: 520px; overflow: hidden; transition: border-color .2s ease; }
+  .panel:hover { border-color: var(--gold-line-strong); }
+  .panel-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: linear-gradient(180deg, rgba(212,175,55,.10), rgba(212,175,55,.03)), var(--panel-head); border-bottom: 1px solid var(--gold-line); }
+  .panel-head h2 { margin: 0; font: 700 20px/1.1 'Rajdhani', sans-serif; letter-spacing: .04em; }
+  .panel-head .who { color: var(--muted); font-size: 13px; }
+  .icon { flex: none; width: 30px; height: 30px; border-radius: var(--card-radius-sm, 8px); display: grid; place-items: center; background: #1A1710; border: 1px solid rgba(212,175,55,.35); color: var(--gold); }
+  .icon svg { width: 16px; height: 16px; fill: currentColor; }
+  .pill { margin-left: auto; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+  .pill.live { color: #4ADE80; border: 1px solid rgba(74,222,128,.4); }
+  .pill.live::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4ADE80; margin-right: 6px; vertical-align: 1px; animation: pulse 2s infinite; }
+  .pill.soon { color: var(--muted); border: 1px solid var(--line-strong); }
+  @keyframes pulse { 50% { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .pill.live::before { animation: none; } }
+  .panel-body { flex: 1; min-height: 0; padding: 12px 16px 0; }
+  /* Header search for the NFL News box (drives the box's own search). */
+  .head-search { margin-left: auto; flex: 0 1 230px; }
+  .head-search input { width: 100%; font: inherit; font-size: 16px; line-height: 1.2; color: var(--text); background: rgba(255,255,255,.04); border: 1px solid rgba(212,175,55,.3); border-radius: 999px; padding: 5px 12px; outline: none; }
+  .head-search input:focus { border-color: var(--gold); }
+  .head-search input::placeholder { color: var(--muted); }
+  .head-search + .pill { margin-left: 0; }
+  @media (max-width: 520px) { .panel-head:has(.head-search) { flex-wrap: wrap; } .head-search { order: 3; flex: 1 1 100%; margin-left: 0; } .head-search + .pill { margin-left: auto; } }
+  .panel-body iframe { width: 100%; height: 100%; border: 0; display: block; background: transparent; }
+  .placeholder { height: 100%; display: flex; flex-direction: column; gap: 12px; padding-bottom: 16px; }
+  .ghost { border: 1px dashed var(--line-strong); border-radius: var(--card-radius-sm, 8px); padding: 14px; }
+  .ghost i { display: block; height: 10px; border-radius: 3px; background: rgba(255,255,255,.06); margin-bottom: 8px; }
+  .ghost i:nth-child(1) { width: 70%; height: 12px; background: rgba(212,175,55,.16); }
+  .ghost i:nth-child(2) { width: 95%; }
+  .ghost i:nth-child(3) { width: 55%; margin-bottom: 0; }
+  .note { margin-top: auto; color: var(--muted); font-size: 13px; text-align: center; }
+  .g32 { display: flex; flex-direction: column; padding-bottom: 14px; }
+  .g32-tag { margin: 0 0 8px; color: var(--gold); font: 600 14px 'DM Sans', sans-serif; }
+  .g32-list { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto; }
+  .g32-list li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .g32-list a { color: var(--text); font-weight: 700; text-decoration: none; }
+  .g32-list a:hover { text-decoration: underline; }
+  .g32-sub { margin-top: 3px; color: #C9C4B8; font-size: 13.5px; }
+  .g32-date { margin-top: 3px; color: var(--muted); font-size: 12px; }
+  .g32-list li.g32-msg { border: 0; color: var(--muted); padding: 24px 4px; text-align: center; }
+  .g32-msg strong { display: block; color: var(--text); font-size: 16px; margin-bottom: 4px; }
+  .g32-cta { margin-top: 12px; align-self: flex-start; color: var(--gold); text-decoration: none; font-weight: 600; font-size: 14px; border: 1px solid rgba(212,175,55,.55); border-radius: 999px; padding: 8px 16px; }
+  .g32-cta:hover { filter: brightness(1.15); }
+  .xbox { display: flex; flex-direction: column; padding-bottom: 14px; }
+  .x-pic { flex: 1; min-height: 0; display: block; border-radius: var(--card-radius-sm, 8px); overflow: hidden; border: 1px solid var(--line); background: #fff; }
+  .x-pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; transition: transform .2s ease; }
+  .x-pic:hover img { transform: scale(1.02); }
+  @media (prefers-reduced-motion: reduce) { .x-pic img { transition: none; } }
+  @media (max-width: 760px) {
+    .grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .panel { height: 460px; }
+  }
+  /* One box filling the screen (this page only). */
+  .panel.solo { height: max(520px, calc(100dvh - 190px)); }
+  @media (max-width: 760px) { .panel.solo { height: max(460px, calc(100dvh - 170px)); } }
+</style>
+</head>
+<body>
+<div class="brandwash" aria-hidden="true"></div>
+<div class="wrap">
+  <header>
+    <a class="brand" href="landing.html" title="Back to the DHQ welcome page"><img src="img/logo.png" alt="" width="34" height="34">DYNASTY HQ</a>
+    <a class="back" href="https://grid32.substack.com">&larr; Back to GRID 32</a>
+  </header>
+
+  <h1>NFL <span>NEWS</span></h1>
+  <p class="sub">The latest NFL headlines, updated all day.</p>
+
+  <section class="panel solo" aria-labelledby="h-news">
+    <div class="panel-head">
+      <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h13v16H6a2 2 0 0 1-2-2V4Zm15 4h1a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2V8ZM7 7v3h7V7H7Zm0 5v1.5h7V12H7Zm0 3.5V17h5v-1.5H7Z"/></svg></span>
+      <div><h2 id="h-news">NFL News Updates</h2><span class="who">Presented by DHQ Football</span></div>
+      <label class="head-search"><input type="search" id="newsQ" placeholder="Search news…" aria-label="Search the news" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
+      <span class="pill live">Live</span>
+    </div>
+    <div class="panel-body"><iframe id="newsFrame" src="nfl-news-box.html?embed&search=parent" title="NFL News Updates"></iframe></div>
+  </section>
+</div>
+<script>
+{
+  // Header search box: drives the NFL News box's search (nfl-news-box.html, same site).
+  const q = document.getElementById('newsQ'), frame = document.getElementById('newsFrame');
+  const send = () => { try { frame.contentWindow.newsSearch && frame.contentWindow.newsSearch(q.value); } catch (e) {} };
+  q.addEventListener('input', send); frame.addEventListener('load', send);
+}
+</script>
+</body>
+</html>

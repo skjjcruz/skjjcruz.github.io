@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- NFL News box (ported from the Lab 2026-12-04). Shown inside news.html and
+     media-center.html as nfl-news-box.html?embed. Reads ESPN, RotoWire and
+     CBS straight from the browser, and (My Players) Sleeper's public API;
+     story pictures come from ESPN's and CBS's image hosts. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://a.espncdn.com https://s.espncdn.com https://espnmedia-cdn.akamaized.net https://sportshub.cbsistatic.com; connect-src 'self' https://site.api.espn.com https://www.rotowire.com https://www.cbssports.com https://api.sleeper.app; base-uri 'self'; object-src 'none'; form-action 'none'">
+<title>NFL News Box</title>
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --text:#16181d; --muted:#666c78; --line:#e2e4e9; --accent:#c8102e; --new:#fff6d6; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#101216; --card:#191c22; --text:#eceef2; --muted:#9aa0ab; --line:#2a2e36; --accent:#ff4d5e; --new:#3a3315; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:16px; background:var(--bg); color:var(--text); font:15px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  .box { max-width:640px; margin:0 auto; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px 14px; border-bottom:1px solid var(--line); }
+  .head h1 { margin:0; font-size:17px; }
+  .live { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); margin-right:6px; animation:pulse 2s infinite; }
+  @keyframes pulse { 50% { opacity:.3; } }
+  .status { color:var(--muted); font-size:12px; text-align:right; }
+  .search { padding:10px 14px 0; }
+  .search input { width:100%; font:inherit; font-size:16px; color:var(--text); background:transparent; border:1px solid var(--line); border-radius:999px; padding:8px 14px; outline:none; }
+  .search input:focus { border-color:#D4AF37; }
+  .search input::placeholder { color:var(--muted); }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; padding:10px 14px; border-bottom:1px solid var(--line); }
+  .tabs button { border:1px solid var(--line); background:transparent; color:var(--text); padding:4px 10px; border-radius:999px; cursor:pointer; font-size:13px; }
+  .tabs button.on { background:var(--text); color:var(--card); }
+  ul { list-style:none; margin:0; padding:0; max-height:70vh; overflow-y:auto; }
+  li { padding:10px 14px; border-bottom:1px solid var(--line); transition:background 3s; }
+  li.fresh { background:var(--new); }
+  li a { color:var(--text); text-decoration:none; font-weight:600; }
+  li a:hover { text-decoration:underline; }
+  li { display:flex; gap:12px; align-items:flex-start; }
+  li .body { flex:1; min-width:0; }
+  li a.thumb { flex:none; width:112px; height:74px; border-radius:5px; overflow:hidden; background:var(--line); }
+  li a.thumb img { display:block; width:100%; height:100%; object-fit:cover; }
+  @media (max-width: 480px) { li a.thumb { width:84px; height:56px; } }
+  .note { font-size:13px; margin-top:3px; }
+  .meta { color:var(--muted); font-size:12px; margin-top:3px; }
+  .tag { display:inline-block; font-size:11px; font-weight:700; padding:1px 6px; border-radius:5px; margin-right:6px; color:#fff; background:var(--accent); }
+  .tag.breaking { background:#d97706; }
+  .tag.player { background:#2563eb; }
+  .tag.top { background:#D4AF37; color:#08090C; }
+  .tag.mine { background:transparent; color:#D4AF37; border:1px solid rgba(212,175,55,.6); padding:0 6px; }
+  .empty { padding:20px 14px; color:var(--muted); }
+  .empty a { color:#D4AF37; font-weight:600; }
+  /* Embedded in the DHQ Media Center (nfl-news-box.html?embed): dark, no frame, fills its box. */
+  html.embed { --bg:transparent; --card:transparent; --text:#eceef2; --muted:#9aa0ab; --line:rgba(255,255,255,.08); --accent:#ff4d5e; --new:rgba(212,175,55,.14); color-scheme:dark; }
+  html.embed, html.embed body { height:100%; }
+  html.embed body { padding:0; display:flex; flex-direction:column; }
+  html.embed .box { max-width:none; width:100%; margin:0; border:0; border-radius:0; flex:1; display:flex; flex-direction:column; min-height:0; }
+  html.embed .head { padding:0 0 8px; border:0; justify-content:flex-end; }
+  html.embed .head h1 { display:none; }
+  /* The Updated time sits at the right end of the tabs row (owner ask 2026-12-04): one row, not two. */
+  html.embed .head { display:none; }
+  html.embed .tabs { align-items:center; }
+  html.embed .tabs .status { margin-left:auto; white-space:nowrap; }
+  @media (max-width: 440px) { html.embed .tabs .status .sw { display:none; } }
+  html.embed .tabs { padding:0 0 10px; }
+  html.embed .search { padding:0 0 10px; }
+  html.ext-search .search { display:none; }   /* the page around the box shows the search (news.html, media-center.html) */
+  html.embed .search input { background:rgba(255,255,255,.04); border-color:rgba(212,175,55,.3); }
+  html.embed ul { max-height:none; flex:1; min-height:0; }
+  html.embed li { padding:10px 0; }
+  html.embed .tabs button.on { background:#D4AF37; color:#08090C; border-color:#D4AF37; }
+  /* Media Center: DHQ gold headlines, light summary text. */
+  html.embed li .body > a { color:#E2BE4E; }
+  html.embed li .body > a:hover { color:#F3D375; }
+  html.embed .note { color:#D8D3C6; }
+
+/* My Players stands out (owner ask 2026-12-04): gold outline and text, solid gold when selected. */
+.mine[data-pos="MINE"], .mine[data-showpos="MINE"], #mineTab { color:#D4AF37 !important; background:rgba(212,175,55,.10) !important; box-shadow:inset 0 0 0 1px rgba(212,175,55,.65) !important; font-weight:700 !important; }
+.mine[data-pos="MINE"]::before, .mine[data-showpos="MINE"]::before, #mineTab::before { content:'\2605\00a0'; }
+.mine[data-pos="MINE"][aria-pressed="true"], .mine[data-showpos="MINE"][aria-pressed="true"], #mineTab.on { color:#08090C !important; background:#D4AF37 !important; box-shadow:none !important; }
+.mine[data-pos="MINE"]:disabled { opacity:.5; }
+</style>
+<script>
+// Opened on its own (an old link or bookmark from before the News page, owner report 2026-12-04):
+// go to the News page. Inside the News page and Media Center (?embed, in a frame) it stays.
+try { if (window.top === window && !/[?&]embed\b/.test(location.search)) location.replace('news.html'); } catch (e) {}
+</script>
+<script>if (/[?&]embed\b/.test(location.search)) document.documentElement.className = 'embed' + (/[?&]search=parent\b/.test(location.search) ? ' ext-search' : '');</script>
+</head>
+<body>
+<div class="box">
+  <div class="head">
+    <h1><span class="live"></span>NFL News</h1>
+    <span class="status" id="status">Loading…</span>
+  </div>
+  <div class="search">
+    <input type="search" id="q" placeholder="Search players, teams, news…" aria-label="Search the news" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+  </div>
+  <div class="tabs">
+    <button data-f="all" class="on">All</button>
+    <button data-f="player">Player News</button>
+    <button data-f="mine" id="mineTab">My Players</button>
+  </div>
+  <ul id="list"><li class="empty">Loading headlines…</li></ul>
+</div>
+
+<script>
+// ---- Settings ----
+const REFRESH_MINUTES = 2;
+const MAX_ITEMS = 200;          // how many headlines to keep in the box
+const SOURCES = [
+  { name: 'ESPN',     url: 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/news?limit=50', type: 'espn' },
+  { name: 'RotoWire', url: 'https://www.rotowire.com/rss/news.php?sport=NFL', type: 'rss' },
+  { name: 'CBS',      url: 'https://www.cbssports.com/rss/headlines/nfl/',    type: 'rss' },
+];
+
+// ---- Reading each source into one simple shape: {id, source, title, note, link, time, byline} ----
+function fromEspn(data) {
+  return (data.articles || []).map((a, i) => ({
+    top: i === 0,   // ESPN's own #1 story, the one its app leads with
+    id: 'espn-' + a.id, source: 'ESPN', title: a.headline, note: '',
+    text: (a.byline || '') + ' ' + (a.description || ''),
+    link: (a.links && a.links.web && a.links.web.href) || 'https://www.espn.com/nfl/',
+    time: a.published, byline: a.byline || '',
+    tags: (() => { const c = a.categories || []; const teams = c.filter(x => x.type === 'team'); return c.filter(x => x.type === 'athlete' || (x.type === 'team' && teams.length <= 4)).map(x => x.description || '').join(' '); })(),   // for search
+    image: ((a.images || []).find(i => i.type === 'header') || (a.images || [])[0] || {}).url || '',
+  }));
+}
+function fromRss(xmlText, sourceName) {
+  const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+  return [...doc.querySelectorAll('item')].map(item => {
+    const get = tag => (item.querySelector(tag)?.textContent || '').trim();
+    const link = get('link').replace('.com//', '.com/');
+    const title = get('title');
+    const desc = get('description').replace(/<[^>]*>/g, '').replace(/Visit RotoWire\.com for more analysis on this update\./i, '').trim();
+    const writer = (item.getElementsByTagName('dc:creator')[0]?.textContent || '').trim();
+    let note = get('description').replace(/<[^>]*>/g, '').replace(/Visit RotoWire\.com for more analysis on this update\./i, '').trim();
+    if (sourceName !== 'RotoWire') note = '';   // CBS descriptions just repeat the headline
+    return {
+      id: sourceName + '-' + (get('guid') || link || title), source: sourceName, title, note,
+      text: title + ' ' + desc + ' ' + writer, link, time: get('pubDate'), byline: writer,
+      image: (() => { const e = item.querySelector('enclosure'); const u = e ? (e.getAttribute('url') || '') : ''; return /^https:\/\//.test(u) && /\.(jpe?g|png|webp)(\?|$)/i.test(u) ? u : ''; })(),
+    };
+  });
+}
+
+// ---- Labels ----
+const isPlayer   = n => n.source === 'RotoWire';
+const isSchefter = n => /Schefter/i.test(n.text);
+const isBreaking = n => /^Sources?:/i.test(n.title) || /sources? (told|said)/i.test(n.text);
+
+// ---- Keep a running list (RotoWire only shows its newest 5, so we collect them over time) ----
+let all = new Map();
+let filter = 'all';
+let firstLoad = true;
+try { for (const n of JSON.parse(localStorage.getItem('nflNewsBox') || '[]')) all.set(n.id, { ...n, fresh: false }); } catch (e) {}
+
+function save() {
+  try { localStorage.setItem('nflNewsBox', JSON.stringify([...all.values()])); } catch (e) {}
+}
+
+function timeAgo(t) {
+  const mins = Math.round((Date.now() - new Date(t)) / 60000);
+  if (isNaN(mins)) return '';
+  if (mins < 1) return 'just now';
+  if (mins < 60) return mins + 'm ago';
+  if (mins < 180) return Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm ago';   // e.g. "1h 25m ago"
+  const hrs = Math.round(mins / 60);
+  return hrs < 24 ? hrs + 'h ago' : Math.round(hrs / 24) + 'd ago';
+}
+
+// ---- Search: every word typed must start a word in the headline, note, story text, writer, source,
+// ESPN's team/player tags, or the full name of any team the story mentions (all sources) ----
+let query = '';
+const fold = t => (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+// [full name, abbreviation, nickname, unique city words]
+const TEAMS = [
+  ['Arizona Cardinals','ARI','cardinals','arizona'], ['Atlanta Falcons','ATL','falcons','atlanta'], ['Baltimore Ravens','BAL','ravens','baltimore'],
+  ['Buffalo Bills','BUF','bills','buffalo'], ['Carolina Panthers','CAR','panthers','carolina'], ['Chicago Bears','CHI','bears','chicago'],
+  ['Cincinnati Bengals','CIN','bengals','cincinnati'], ['Cleveland Browns','CLE','browns','cleveland'], ['Dallas Cowboys','DAL','cowboys','dallas'],
+  ['Denver Broncos','DEN','broncos','denver'], ['Detroit Lions','DET','lions','detroit'], ['Green Bay Packers','GB','packers','green bay'],
+  ['Houston Texans','HOU','texans','houston'], ['Indianapolis Colts','IND','colts','indianapolis'], ['Jacksonville Jaguars','JAX','jaguars','jacksonville'],
+  ['Kansas City Chiefs','KC','chiefs','kansas city'], ['Las Vegas Raiders','LV','raiders','las vegas'], ['Los Angeles Chargers','LAC','chargers',''],
+  ['Los Angeles Rams','LAR','rams',''], ['Miami Dolphins','MIA','dolphins','miami'], ['Minnesota Vikings','MIN','vikings','minnesota'],
+  ['New England Patriots','NE','patriots','new england'], ['New Orleans Saints','NO','saints','new orleans'], ['New York Giants','NYG','giants',''],
+  ['New York Jets','NYJ','jets',''], ['Philadelphia Eagles','PHI','eagles','philadelphia'], ['Pittsburgh Steelers','PIT','steelers','pittsburgh'],
+  ['San Francisco 49ers','SF','49ers','san francisco'], ['Seattle Seahawks','SEA','seahawks','seattle'], ['Tampa Bay Buccaneers','TB','buccaneers','tampa bay'],
+  ['Tennessee Titans','TEN','titans','tennessee'], ['Washington Commanders','WAS','commanders','washington'],
+];
+const wordRe = w => new RegExp('(^|[^a-z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+const TEAM_RES = TEAMS.map(([full, ab, nick, city]) => ({ tag: fold(full + ' ' + ab), re: [nick, city].filter(Boolean).map(w => new RegExp(wordRe(w).source + '($|[^a-z0-9])')) }));   // whole words: "rams" is not "Ramsey"
+const searchText = n => {
+  const base = fold([n.title, n.note, n.text, n.byline, n.source, n.tags].join(' '));
+  return base + ' ' + TEAM_RES.filter(t => t.re.some(r => r.test(base))).map(t => t.tag).join(' ');
+};
+const matches = n => { const hay = searchText(n); return fold(query).split(/\s+/).filter(Boolean).every(w => wordRe(w).test(hay)); };
+
+function render() {
+  const list = document.getElementById('list');
+  const shown = [...all.values()]
+    .filter(n => filter === 'all' || (filter === 'player' && isPlayer(n)) || (filter === 'mine' && myMatch(n)) ||
+                 (filter === 'schefter' && isSchefter(n)) || (filter === 'breaking' && isBreaking(n)))
+    .filter(n => !query.trim() || matches(n))
+    .sort((a, b) => (b.top ? 1 : 0) - (a.top ? 1 : 0) || new Date(b.time) - new Date(a.time));   // top story first, then newest first
+  if (filter === 'mine' && myState !== 'ready') {
+    const msg = { loading: 'Loading your players…',
+      signedout: 'Sign in to DHQ to see news on the players from all your leagues. <a href="landing.html?signin&next=' + backPage() + '" target="_top">Sign in</a>',
+      error: 'Couldn\'t load your leagues from Sleeper just now. Try again in a few minutes.' }[myState];
+    list.innerHTML = '<li class="empty">' + msg + '</li>'; return;
+  }
+  if (!shown.length) {
+    list.innerHTML = '';
+    const li = document.createElement('li'); li.className = 'empty';
+    li.textContent = query.trim() ? 'No stories match "' + query.trim() + '" right now. New stories are checked every few minutes.' : filter === 'mine' ? (myPlayers.length ? 'No news on your players right now. New stories are checked every few minutes.' : 'No players found on your Sleeper rosters this season.') : 'Nothing here right now. Check back soon.';
+    list.append(li); return;
+  }
+  list.innerHTML = '';
+  for (const n of shown) {
+    const li = document.createElement('li');
+    if (n.fresh) li.className = 'fresh';
+    if (n.image) {
+      const t = document.createElement('a'); t.className = 'thumb'; t.href = n.link; t.target = '_blank'; t.rel = 'noopener'; t.tabIndex = -1; t.setAttribute('aria-hidden', 'true');
+      const img = document.createElement('img'); img.src = n.image; img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+      img.onerror = () => t.remove();
+      t.append(img); li.append(t);
+    }
+    const body = document.createElement('div'); body.className = 'body';
+    const a = document.createElement('a');
+    a.href = n.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = n.title;
+    body.append(a);
+    if (n.note) { const p = document.createElement('div'); p.className = 'note'; p.textContent = n.note; body.append(p); }
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    if (n.top) meta.innerHTML = '<span class="tag top">TOP STORY</span>';
+    else if (isSchefter(n)) meta.innerHTML = '<span class="tag">SCHEFTER</span>';
+    else if (isBreaking(n)) meta.innerHTML = '<span class="tag breaking">BREAKING</span>';
+    else if (isPlayer(n)) meta.innerHTML = '<span class="tag player">PLAYER</span>';
+    if (filter === 'mine') { const who = myMatch(n); if (who) { const t = document.createElement('span'); t.className = 'tag mine'; t.textContent = '\u2605 ' + who; meta.prepend(t); } }
+    meta.append(n.source + ' · ' + timeAgo(n.time) + (n.byline ? ' · ' + n.byline : ''));
+    body.append(meta);
+    li.append(body);
+    list.append(li);
+  }
+}
+
+async function loadSource(src) {
+  const res = await fetch(src.url, { cache: 'no-store' });
+  if (!res.ok) throw new Error(src.name + ' ' + res.status);
+  return src.type === 'espn' ? fromEspn(await res.json()) : fromRss(await res.text(), src.name);
+}
+
+async function load() {
+  const results = await Promise.allSettled(SOURCES.map(loadSource));
+  let newCount = 0;
+  const failed = [];
+  if (results[0].status === 'fulfilled') for (const o of all.values()) o.top = false;   // ESPN answered: its new #1 replaces the old
+  results.forEach((r, i) => {
+    if (r.status !== 'fulfilled') { failed.push(SOURCES[i].name); return; }
+    for (const n of r.value) {
+      if (!n.title) continue;
+      if (/promo code|bonus bets|betting promo/i.test(n.title)) continue;   // skip sportsbook ads
+      if (all.has(n.id)) { const o = all.get(n.id); if (!o.image && n.image) o.image = n.image; if (n.time && !(new Date(o.time) <= new Date(n.time))) o.time = n.time; o.title = n.title; o.top = !!n.top; if (n.tags) o.tags = n.tags; if (n.text) o.text = n.text; if (n.byline && !o.byline) o.byline = n.byline; if (n.note) o.note = n.note; continue; }   // saved items keep the earliest time seen (ESPN moves a story's time forward when it edits it), and take the latest headline, picture and top-story flag
+      n.fresh = !firstLoad;
+      if (n.fresh) newCount++;
+      all.set(n.id, n);
+    }
+  });
+  // keep only the newest MAX_ITEMS
+  const sorted = [...all.values()].sort((a, b) => new Date(b.time) - new Date(a.time)).slice(0, MAX_ITEMS);
+  all = new Map(sorted.map(n => [n.id, n]));
+  firstLoad = false;
+  save();
+  render();
+  const t = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const st = document.getElementById('status'), sw = document.createElement('span');
+  sw.className = 'sw'; sw.textContent = 'Updated ';   // the word drops on narrow boxes so the time fits on the tabs row
+  st.replaceChildren(sw, t + (newCount ? ' · ' + newCount + ' new' : '') + (failed.length ? ' · ' + failed.join(', ') + ' unavailable' : ''));
+}
+
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); filter = b.dataset.f; render();
+});
+
+// ---- My Players (signed-in members): news on every player on the member's Sleeper rosters ----
+// The app keeps the member's Sleeper username on this device (od_profile_v1 / od_auth_v1) and
+// Sleeper's player list in IndexedDB (reconai-sleeper / kv / fw_players_cache); this page is on
+// the same site, so it reads both. Leagues and rosters come from Sleeper's public API, the same
+// calls the app makes, and are kept 6 hours on this device (nflNewsMine).
+let myPlayers = [];                                   // [{ name, re }]
+const SLEEPER = 'https://api.sleeper.app/v1';
+const normName = t => fold(t).replace(/\./g, '').replace(/['’]s\b/g, ' ').replace(/['’]/g, '').replace(/\b(jr|sr|ii|iii|iv|v)\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+function myMatch(n) {
+  if (!myPlayers.length) return '';
+  const hay = ' ' + normName([n.title, n.note, n.text, n.tags].join(' ')) + ' ';
+  const hit = myPlayers.find(p => hay.includes(' ' + p.key + ' '));
+  return hit ? hit.name : '';
+}
+function sleeperUsername() {
+  const j = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  const str = v => (typeof v === 'string' && v.trim()) ? v.trim() : '';
+  const prof = j('od_profile_v1'), auth = j('od_auth_v1'), sess = j('fw_session_v1') || j('od_session_v1');
+  let fromToken = '';
+  try { const part = String((sess && sess.token) || '').split('.')[1]; if (part) { const c = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/'))); fromToken = str((c.app_metadata || {}).sleeper_username) || str((c.user_metadata || {}).sleeper_username); } } catch (e) {}
+  return str(prof && prof.sleeperUsername) || str(auth && auth.sleeperUsername) || str(auth && auth.username)
+      || str(sess && sess.user && (sess.user.sleeperUsername || sess.user.sleeper_username)) || fromToken
+      || str(localStorage.getItem('od_locked_username_v2'));
+}
+// The page this box sits in (News page or Media Center), for "come back here after signing in".
+const backPage = () => { try { return /media-center/.test(window.top.location.pathname) ? 'media-center' : 'news'; } catch (e) { return 'news'; } };
+let myState = 'loading';   // loading | signedout | error | ready
+const sj = async path => { const r = await fetch(SLEEPER + path); if (!r.ok) throw new Error('sleeper ' + r.status); return r.json(); };
+function idbPlayers(write) {
+  return new Promise(resolve => {
+    try {
+      const req = indexedDB.open('reconai-sleeper', 1);
+      req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('kv')) req.result.createObjectStore('kv'); };
+      req.onerror = () => resolve(null);
+      req.onsuccess = () => {
+        try {
+          const tx = req.result.transaction('kv', write ? 'readwrite' : 'readonly'), st = tx.objectStore('kv');
+          if (write) { st.put(write, 'fw_players_cache'); tx.oncomplete = () => resolve(true); tx.onerror = () => resolve(null); return; }
+          const g = st.get('fw_players_cache'); g.onsuccess = () => resolve(g.result || null); g.onerror = () => resolve(null);
+        } catch (e) { resolve(null); }
+      };
+    } catch (e) { resolve(null); }
+  });
+}
+async function playerNames(ids) {
+  let cache = await idbPlayers();
+  if (!cache || !cache.data || Date.now() - cache.ts > 7 * 864e5 || ids.some(id => !cache.data[id] && !/^[A-Z]{2,3}$/.test(id))) {
+    try { const data = await sj('/players/nfl'); cache = { data, ts: Date.now() }; idbPlayers(cache); } catch (e) { if (!cache) return []; }
+  }
+  return ids.map(id => cache.data[id]).filter(p => p && p.position !== 'DEF' && (p.full_name || p.first_name))
+            .map(p => p.full_name || (p.first_name + ' ' + p.last_name));
+}
+async function loadMyPlayers() {
+  const username = sleeperUsername();
+  if (!username) { myState = 'signedout'; render(); return; }   // not signed in: the tab invites them to
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem('nflNewsMine') || 'null'); } catch (e) {}
+  let names = saved && saved.username === username.toLowerCase() && Date.now() - saved.ts < 6 * 36e5 ? saved.names : null;
+  if (!names) {
+    try {
+      const user = await sj('/user/' + encodeURIComponent(username));
+      if (!user || !user.user_id) throw new Error('no sleeper user');
+      const state = await sj('/state/nfl');
+      const leagues = await sj('/user/' + user.user_id + '/leagues/nfl/' + (state.league_season || state.season)) || [];
+      const ids = new Set();
+      await Promise.all(leagues.map(async lg => {
+        const rosters = await sj('/league/' + lg.league_id + '/rosters').catch(() => []);
+        for (const r of rosters || []) if (r.owner_id === user.user_id || (r.co_owners || []).includes(user.user_id))
+          for (const id of [...(r.players || []), ...(r.reserve || []), ...(r.taxi || [])]) ids.add(String(id));
+      }));
+      names = [...new Set(await playerNames([...ids]))];
+      try { localStorage.setItem('nflNewsMine', JSON.stringify({ username: username.toLowerCase(), ts: Date.now(), names })); } catch (e) {}
+    } catch (e) { if (saved && saved.username === username.toLowerCase()) names = saved.names; else { myState = 'error'; render(); return; } }
+  }
+  myPlayers = names.map(name => ({ name, key: normName(name) })).filter(p => p.key.includes(' '));
+  myState = 'ready'; render();
+}
+
+document.getElementById('q').addEventListener('input', e => { query = e.target.value; render(); });
+window.newsSearch = v => { query = String(v || ''); render(); };   // called by the page's header search box
+
+if (document.documentElement.classList.contains('embed')) document.querySelector('.tabs').append(document.getElementById('status'));
+
+load();
+loadMyPlayers();
+setInterval(load, REFRESH_MINUTES * 60 * 1000);
+</script>
+</body>
+</html>

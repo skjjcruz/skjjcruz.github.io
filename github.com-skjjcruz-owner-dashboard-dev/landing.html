@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="dhq-build" content="b194a-fe9458dd0e">
+<meta name="dhq-build" content="b194a-caa15f3c96">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://sxshiqyxhhifvtfqawbq.supabase.co https://hovnqztlbsgsywrbidbh.supabase.co https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://dhq-lab.pages.dev https://api.sleeper.app https://api.myfantasyleague.com https://*.myfantasyleague.com https://lm-api-reads.fantasy.espn.com https://fantasysports.yahooapis.com https://*.sentry.io; worker-src 'self' blob:; base-uri 'self'; object-src 'none';">
 <title>Dynasty HQ — Generic advice stops here.</title>
@@ -32,6 +32,11 @@
       }
       try {
         var q = new URLSearchParams(window.location.search);
+        // ?next= (owner ask 2026-12-04): a My Players "Sign in" link (News page, Media Center,
+        // and the Valuations / Projections / Trade Calculator / Start Sit tools) brings the member
+        // back there after signing in, not into the War Room. Only these pages; kept for this tab so
+        // a Google/Apple sign-in round trip still returns there.
+        try { var NEXT_OK = { 'news': 'news.html', 'media-center': 'media-center.html', 'values': 'projections.html#values', 'weekly': 'projections.html#weekly', 'trade': 'trade.html', 'startsit': 'startsit.html' }; var nx0 = NEXT_OK[q.get('next') || '']; if (nx0) sessionStorage.setItem('dhq_next_v1', nx0); } catch (e) {}
         // Session handoff from the marketing site (dhqfootball.com): it signs the
         // user in on its own origin, then sends them here with the app session in
         // the URL fragment (never sent to the server, same trick as OAuth).
@@ -125,6 +130,8 @@
           || localStorage.getItem('mfl_league_id')
           || localStorage.getItem('espn_league_id');
         if (!onboarded) { window.location.replace('connect-sleeper.html'); return; }
+        var nxt = null; try { nxt = sessionStorage.getItem('dhq_next_v1'); if (nxt) sessionStorage.removeItem('dhq_next_v1'); } catch (e) {}
+        if (nxt) { window.location.replace(nxt); return; }
         // Scout was retired 2026-11-09; an old 'scout' preference lands here too.
         window.location.replace('index.html');
       } catch (e) { reveal(); }
@@ -900,6 +907,7 @@ a.fg-entry { text-decoration: none; }
         <a class="fg-entry" href="startsit.html"><span class="fg-entry-icon" aria-hidden="true">S</span><span><strong>Start Sit Advice</strong><span>Who to play this week, and why</span></span><b aria-hidden="true">&rarr;</b></a>
         <a class="fg-entry" href="commish.html"><span class="fg-entry-icon" aria-hidden="true">C</span><span><strong>Commissioner Calculator</strong><span>Tools for running your league</span></span><b aria-hidden="true">&rarr;</b></a>
         <a class="fg-entry" href="index.html" id="wireEntry"><span class="fg-entry-icon" aria-hidden="true">L</span><span><strong>League Wire</strong><span>Your league's own weekly newspaper</span></span><b aria-hidden="true">&rarr;</b></a>
+        <a class="fg-entry" href="media-center.html" id="mediaEntry"><span class="fg-entry-icon" aria-hidden="true">M</span><span><strong>DHQ Media Center</strong><span>NFL News · Articles · Social Media</span></span><b aria-hidden="true">&rarr;</b></a>
       </section>
 
       <section class="fg-gate" aria-labelledby="gate-title">
@@ -1610,7 +1618,13 @@ a.fg-entry { text-decoration: none; }
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAuthSheet(); });
 
+    // The page a member asked to come back to (?next=, remembered for this tab by the head script).
+    function takeNext() {
+      try { const n = sessionStorage.getItem('dhq_next_v1'); if (['news.html', 'media-center.html', 'projections.html#values', 'projections.html#weekly', 'trade.html', 'startsit.html'].indexOf(n) > -1) { sessionStorage.removeItem('dhq_next_v1'); return n; } } catch {}
+      return null;
+    }
     function destForUser() {
+      const nx = takeNext(); if (nx) return nx;
       const pref = localStorage.getItem('fw_preferred_view');
       if (pref === 'warroom') return WARROOM_URL;
       // Deterministic default: always the War Room league picker. (Previously this
@@ -1670,7 +1684,7 @@ a.fg-entry { text-decoration: none; }
       } catch {}
       // Back to the front page (owner ruling 2026-11-17): "Open app" up top opens the War Room and its
       // one-step league box; the front page's War Room box works too.
-      return ai ? AI_URL : 'landing.html?home';
+      return ai ? AI_URL : (takeNext() || 'landing.html?home');
     }
     async function destAfterSignInBase(session, opts) {
       try {

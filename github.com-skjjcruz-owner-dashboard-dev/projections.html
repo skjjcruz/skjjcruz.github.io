@@ -115,6 +115,7 @@ button,input,select{font:inherit;color:inherit}
 .item.pk .nm{grid-column:2 / 10}
 .item.pk .dot{justify-self:center}
 .list-empty{padding:14px;font-size:13.5px;color:var(--faint);text-align:center}
+.list-empty a{color:var(--gold);font-weight:600}
 .total{display:flex;align-items:center;justify-content:space-between;padding:8px 4px 0;margin-top:auto}
 .total span{font-size:12px;color:var(--soft);text-transform:uppercase;letter-spacing:.06em}
 .total b{font:500 24px/1 var(--body);font-variant-numeric:tabular-nums}
@@ -358,6 +359,12 @@ button,input,select{font:inherit;color:inherit}
   .brand span{font-size:16px;letter-spacing:.025em;white-space:nowrap}
   .back{min-height:44px;padding:0 14px;font-size:13px;border-radius:30px}
 }
+
+/* My Players stands out (owner ask 2026-12-04): gold outline and text, solid gold when selected. */
+.mine[data-pos="MINE"], .mine[data-showpos="MINE"], #mineTab { color:#D4AF37 !important; background:rgba(212,175,55,.10) !important; box-shadow:inset 0 0 0 1px rgba(212,175,55,.65) !important; font-weight:700 !important; }
+.mine[data-pos="MINE"]::before, .mine[data-showpos="MINE"]::before, #mineTab::before { content:'\2605\00a0'; }
+.mine[data-pos="MINE"][aria-pressed="true"], .mine[data-showpos="MINE"][aria-pressed="true"], #mineTab.on { color:#08090C !important; background:#D4AF37 !important; box-shadow:none !important; }
+.mine[data-pos="MINE"]:disabled { opacity:.5; }
 </style>
 </head>
 <body>
@@ -404,6 +411,7 @@ button,input,select{font:inherit;color:inherit}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="js/shared/front-visit.js?v=20261120fv1"></script>
+<script src="my-players.js?v=20261204mp1"></script>
 <script>
 (function () {
   'use strict';
@@ -761,10 +769,11 @@ button,input,select{font:inherit;color:inherit}
     V.shown = 150; render();
   });
   function posButtons() {
-    var list = ['ALL', 'QB', 'RB', 'WR', 'TE', 'K'].concat(S.idp === '1' ? ['DL', 'LB', 'DB'] : []);
-    $('posSeg').innerHTML = list.map(function (p) { return '<button type="button" data-pos="' + p + '" aria-pressed="' + (V.pos === p) + '">' + (p === 'ALL' ? 'All' : p) + '</button>'; }).join('');
+    var list = ['ALL', 'QB', 'RB', 'WR', 'TE', 'K'].concat(S.idp === '1' ? ['DL', 'LB', 'DB'] : []).concat(['MINE']);   // MINE: My Players (my-players.js)
+    $('posSeg').innerHTML = list.map(function (p) { return '<button type="button" data-pos="' + p + '" aria-pressed="' + (V.pos === p) + '"' + (p === 'MINE' ? ' class="mine"' : '') + '>' + (p === 'ALL' ? 'All' : p === 'MINE' ? 'My Players' : p) + '</button>'; }).join('');
   }
   $('posSeg').addEventListener('click', function (e) { var b = e.target.closest('[data-pos]'); if (!b) return; V.pos = b.dataset.pos; V.shown = 150; render(); });
+  if (window.DHQMyPlayers) window.DHQMyPlayers.load().then(function () { if (V.pos === 'MINE') render(); });
   $('q').addEventListener('input', function () { V.q = this.value.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim(); V.shown = 150; render(); });
   $('rows').addEventListener('click', function (e) {
     if (e.target.closest('.more')) { V.shown += 200; render(); return; }
@@ -874,8 +883,12 @@ button,input,select{font:inherit;color:inherit}
     scorecard(wk ? W : null);
     if (wk) $('weekNote').hidden = !!W.cur;
     if (wk && !W.cur) $('weekNote').textContent = 'Week ' + W.week + ': what each site projected before kickoff, and what the player actually scored.' + (W.hasSites || SITE_COLS.length < 2 ? '' : ' ESPN and CBS were first saved in Week 9.') + (W.rebuilt ? ' This week\'s projections were rebuilt after the games.' : '');
+    // My Players: only the players on the signed-in member's Sleeper rosters (my-players.js)
+    var MP = window.DHQMyPlayers, mine = V.pos === 'MINE';
+    if (mine) { var mm = MP ? MP.message(wk ? 'weekly' : 'values') : 'My Players is not available right now.'; if (mm) { $('count').textContent = ''; $('rows').innerHTML = '<div class="list-empty">' + mm + '</div>'; return; } }
     var all = rowsData().filter(function (r) {
-      if (V.pos !== 'ALL' && r.p.pos !== V.pos) return false;
+      if (mine) { if (!MP.ids.has(String(r.p.id))) return false; }
+      else if (V.pos !== 'ALL' && r.p.pos !== V.pos) return false;
       return !V.q || r.p.key.indexOf(V.q) === 0 || r.p.key.indexOf(' ' + V.q) > -1 || r.p.team.toLowerCase() === V.q;
     }).sort(cmp);
     $('count').textContent = all.length + ' player' + (all.length === 1 ? '' : 's');
@@ -889,7 +902,7 @@ button,input,select{font:inherit;color:inherit}
         + '<span class="c">' + (r.pts != null ? r.pts.toFixed(1) : d) + '</span><span class="c">' + (r.gp != null ? r.gp : d) + '</span><span class="c">' + (r.apg != null ? r.apg.toFixed(1) : d) + '</span>'
         + (wk ? weekCells(r) : (r.bye ? '<span class="c bye">BYE</span>' : '<span class="c proj">' + (r.proj != null ? r.proj.toFixed(1) : d) + '</span>') + '<span class="v">' + fmt(r.value) + '</span>') + '</div>';
     }).join('') + (all.length > V.shown ? '<button type="button" class="more">Show ' + Math.min(200, all.length - V.shown) + ' more (' + (all.length - V.shown) + ' left)</button>' : '')
-      : '<div class="list-empty">No player matches "' + esc($('q').value) + '".</div>';
+      : '<div class="list-empty">' + (mine && !$('q').value.trim() ? 'None of your players are in this list.' : 'No player matches "' + esc($('q').value) + '".') + '</div>';
   }
 
   // ── How DHQ did (past weeks only) ────────────────────────────────────────
@@ -910,7 +923,8 @@ button,input,select{font:inherit;color:inherit}
       var pos = (W.info[pid] || {}).pos, a = pts(weekRes(W.res, pid, pos), pos), d = pts(weekProj(W, 'dhq', pid, pos), pos);
       if (a == null || d == null) return;
       if (S.idp !== '1' && IDP[pos]) return;
-      if (V.pos !== 'ALL' && pos !== V.pos) return;
+      if (V.pos === 'MINE') { if (!window.DHQMyPlayers || !window.DHQMyPlayers.ids.has(String(pid))) return; }
+      else if (V.pos !== 'ALL' && pos !== V.pos) return;
       var de = Math.abs(d - a); n++; dm += de;
       SITES.forEach(function (x) {
         var o = pts(x[0] === 'slp' ? weekProj(W, 'slp', pid, pos) : W[x[0]][pid], pos); if (o == null || (x[0] !== 'slp' && IDP[pos])) return;
@@ -932,7 +946,7 @@ button,input,select{font:inherit;color:inherit}
         + '<span class="sc-sub">DHQ ' + u.w + '-' + u.l + (u.e ? ' with ' + u.e + ' even' : '') + '</span>'
         + '<span class="sc-miss">Avg miss: <b>DHQ ' + (u.de / u.n).toFixed(1) + '</b> &middot; ' + x[1] + ' ' + (u.oe / u.n).toFixed(1) + ' pts</span></div>';
     }).join('');
-    var scope = (V.pos === 'ALL' ? 'all positions' : V.pos + 's') + (S.idp === '1' || V.pos !== 'ALL' ? '' : ', no defenders');
+    var scope = (V.pos === 'ALL' ? 'all positions' : V.pos === 'MINE' ? 'your players' : V.pos + 's') + (S.idp === '1' || V.pos !== 'ALL' ? '' : ', no defenders');
     box.innerHTML = '<div class="sc-head"><h2>How DHQ did in Week ' + W.week + '</h2><span>' + r.n + ' players who played &middot; ' + scope + ' &middot; DHQ avg miss ' + r.dm.toFixed(1) + ' pts</span></div>'
       + '<div class="sc-cards">' + cards + '</div>'
       + '<p class="sc-how">Wins: DHQ\'s projection was closer to what the player actually scored. Losses: the other site was closer. Even (within 0.05 pts) counts for neither. Avg miss is the average gap between the projection and the actual score.</p>';

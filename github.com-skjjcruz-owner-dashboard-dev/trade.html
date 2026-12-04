@@ -176,6 +176,8 @@ button,input,select{font:inherit;color:inherit}
 .btn:hover{border-color:var(--gold)}
 .btn.ghost{color:var(--silver)}
 .empty{color:var(--faint);font-size:13.5px;padding:6px 2px}
+.tb-mine-msg{padding:14px 4px;text-align:center}
+.tb-mine-msg a{color:var(--gold);font-weight:600}
 
 /* owner DNA guide */
 .guide{margin-top:20px;border:1px solid var(--line);background:var(--panel);border-radius:var(--r-sm);padding:14px 16px}
@@ -286,6 +288,12 @@ button,input,select{font:inherit;color:inherit}
   .brand span{font-size:16px;letter-spacing:.025em;white-space:nowrap}
   .back{min-height:44px;padding:0 14px;font-size:13px;border-radius:30px}
 }
+
+/* My Players stands out (owner ask 2026-12-04): gold outline and text, solid gold when selected. */
+.mine[data-pos="MINE"], .mine[data-showpos="MINE"], #mineTab { color:#D4AF37 !important; background:rgba(212,175,55,.10) !important; box-shadow:inset 0 0 0 1px rgba(212,175,55,.65) !important; font-weight:700 !important; }
+.mine[data-pos="MINE"]::before, .mine[data-showpos="MINE"]::before, #mineTab::before { content:'\2605\00a0'; }
+.mine[data-pos="MINE"][aria-pressed="true"], .mine[data-showpos="MINE"][aria-pressed="true"], #mineTab.on { color:#08090C !important; background:#D4AF37 !important; box-shadow:none !important; }
+.mine[data-pos="MINE"]:disabled { opacity:.5; }
 </style>
 </head>
 <body>
@@ -360,6 +368,7 @@ button,input,select{font:inherit;color:inherit}
 
 <script src="reconai-shared/trade-engine.js"></script>
 <script src="js/shared/front-visit.js?v=20261120fv1"></script>
+<script src="my-players.js?v=20261204mp1"></script>
 <script>
 (function () {
   'use strict';
@@ -628,14 +637,16 @@ button,input,select{font:inherit;color:inherit}
   var SHOW = { A: 'ALL', B: 'ALL' };
   function renderPos(side) {
     // DL, LB and DB always show (owner ask 2026-11-23); tapping one turns Defenders (IDP) on.
-    var list = ['ALL'].concat(GROUPS).concat(['PICKS']);
+    var list = ['ALL'].concat(side === 'A' ? ['MINE'] : []).concat(GROUPS).concat(['PICKS']);   // MINE: My Players on the You Send side, next to All so phones see it (my-players.js)
     if (list.indexOf(SHOW[side]) < 0 || (S.idp !== '1' && IDP[SHOW[side]])) SHOW[side] = 'ALL';
-    $('pos' + side).innerHTML = list.map(function (g) { return '<button type="button" data-showpos="' + g + '" data-side="' + side + '" aria-pressed="' + (SHOW[side] === g) + '">' + (g === 'ALL' ? 'All' : g === 'PICKS' ? 'Picks' : g) + '</button>'; }).join('');
+    $('pos' + side).innerHTML = list.map(function (g) { return '<button type="button" data-showpos="' + g + '" data-side="' + side + '" aria-pressed="' + (SHOW[side] === g) + '"' + (g === 'MINE' ? ' class="mine"' : '') + '>' + (g === 'ALL' ? 'All' : g === 'PICKS' ? 'Picks' : g === 'MINE' ? 'My Players' : g) + '</button>'; }).join('');
   }
   function renderList(side) {
     var box = $('list' + side); if (!DATA) return;
     renderPos(side);
-    var only = SHOW[side];
+    var only = SHOW[side], MP = window.DHQMyPlayers, mine = only === 'MINE';
+    // My Players: only the players on the signed-in member's Sleeper rosters (my-players.js)
+    if (mine) { var mm = MP ? MP.message('trade') : 'My Players is not available right now.'; if (mm) { box.innerHTML = '<div class="empty tb-mine-msg">' + mm + '</div>'; return; } only = 'ALL'; }
     var keep = box.scrollTop; // adding a player must not jump the list back to the top
     var q = $('q' + side).value.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();
     var used = {}; T.A.concat(T.B).forEach(function (it) { used[it.type === 'pick' ? 'k' + pickKey(it) : it.id] = 1; });
@@ -643,19 +654,19 @@ button,input,select{font:inherit;color:inherit}
     function item(r) { var g = r.p.pos; return '<button type="button" class="item' + (used[r.p.id] ? ' added' : '') + '" style="--pc:' + (POS_COLOR[g] || 'var(--silver)') + '" data-add="' + r.p.id + '" data-side="' + side + '">' + face(r.p.id, POS_COLOR[g]) + '<span class="nm">' + esc(r.p.name) + '</span>' + cols(r.p.id, g, r.p.team) + '<span class="tm">' + esc(PHONE() ? shortMeta(r.p.id, g, r.p.team) : metaLine(r.p.id, g, r.p.team)) + '</span><span class="v">' + fmt(r.v) + '</span></button>'; }
     // A query that is a whole word of a name ("chase") puts those players first, by DHQ value,
     // whatever their position, so Ja'Marr Chase is not under Chase Brown. Other matches stay grouped.
-    var best = {}, bestRows = !q || only !== 'ALL' ? [] : SEARCH.filter(function (p) { return (S.idp === '1' || !IDP[p.pos]) && GROUPS.indexOf(p.pos) > -1 && (' ' + p.key + ' ').indexOf(' ' + q + ' ') > -1; })
+    var best = {}, bestRows = !q || only !== 'ALL' ? [] : SEARCH.filter(function (p) { return (S.idp === '1' || !IDP[p.pos]) && GROUPS.indexOf(p.pos) > -1 && (' ' + p.key + ' ').indexOf(' ' + q + ' ') > -1 && (!mine || MP.ids.has(String(p.id))); })
       .map(function (p) { best[p.id] = 1; return { p: p, v: playerValue(p.id) }; }).sort(function (a, b) { return b.v - a.v; });
     if (bestRows.length) { html += head('Best matches', 'var(--gold)') + bestRows.map(item).join(''); shown += bestRows.length; }
     GROUPS.forEach(function (g) {
       if (S.idp === '0' && IDP[g]) return;
       if (only !== 'ALL' && only !== g) return;
-      var rows = SEARCH.filter(function (p) { return p.pos === g && !best[p.id] && (!q || p.key.indexOf(q) === 0 || p.key.indexOf(' ' + q) > -1 || p.team.toLowerCase() === q); })
+      var rows = SEARCH.filter(function (p) { return p.pos === g && !best[p.id] && (!mine || MP.ids.has(String(p.id))) && (!q || p.key.indexOf(q) === 0 || p.key.indexOf(' ' + q) > -1 || p.team.toLowerCase() === q); })
         .map(function (p) { return { p: p, v: playerValue(p.id) }; }).sort(function (a, b) { return b.v - a.v; });
       if (!rows.length) return;
       html += head(g, POS_COLOR[g]) + rows.map(item).join('');
       shown += rows.length;
     });
-    var picks = only !== 'ALL' && only !== 'PICKS' ? [] : ALL_PICKS.filter(function (pk) { return !q || itemLabel(pk).toLowerCase().indexOf(q) > -1 || 'picks'.indexOf(q) === 0; });
+    var picks = mine || (only !== 'ALL' && only !== 'PICKS') ? [] : ALL_PICKS.filter(function (pk) { return !q || itemLabel(pk).toLowerCase().indexOf(q) > -1 || 'picks'.indexOf(q) === 0; });
     if (picks.length) {
       html += head('Picks', POS_COLOR.PICK, true) + picks.map(function (pk) {
         return '<button type="button" class="item pk' + (used['k' + pickKey(pk)] ? ' added' : '') + '" data-addpick="' + pickKey(pk) + '" data-side="' + side + '"><span class="dot" style="background:' + POS_COLOR.PICK + '"></span><span class="nm">' + esc(itemLabel(pk)) + '</span><span class="v">' + fmt(pickValue(pk)) + '</span></button>';
@@ -670,6 +681,7 @@ button,input,select{font:inherit;color:inherit}
     var sp = e.target.closest('[data-showpos]');
     if (sp) {
       SHOW[sp.dataset.side] = sp.dataset.showpos;
+      if (sp.dataset.showpos === 'MINE' && window.DHQMyPlayers) window.DHQMyPlayers.load().then(function () { if (SHOW.A === 'MINE') renderList('A'); });
       if (IDP[sp.dataset.showpos] && S.idp !== '1') { S.idp = '1'; store(PREF_KEY, S); render(); } else renderList(sp.dataset.side);
       $('list' + sp.dataset.side).scrollTop = 0; return;
     }

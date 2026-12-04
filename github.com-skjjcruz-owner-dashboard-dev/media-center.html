@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://substack-post-media.s3.amazonaws.com https://substackcdn.com; connect-src 'self' https://www.dhqfootball.com; frame-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'">
+<title>DHQ Media Center</title>
+<!-- DHQ Media Center (owner ask 2026-12-02; ported from the Lab 2026-12-04).
+     Four boxes: NFL News (live, nfl-news-box.html?embed), GRID 32 Substack,
+     Steve Crusinberry on X, Dynasty HQ on X. GRID 32 reads /api/grid32
+     (functions/api/grid32.js, a Cloudflare Pages Function); its post photos
+     come from Substack's image hosts (img-src above). The X boxes show a
+     picture of each X profile (media/x-*.jpg) and open X; the X API relay stays Lab-only. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #08090C; --panel: rgba(21,20,15,.78); --panel-head: rgba(27,25,16,.72); --line: rgba(255,255,255,.08); --line-strong: rgba(255,255,255,.14);
+    --gold-line: rgba(212,175,55,.26); --gold-line-strong: rgba(212,175,55,.5);
+    --text: #ECEEF2; --muted: #9AA0AB; --gold: #D4AF37;
+    --card-radius-sm: 8px; --card-radius: 10px;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font: 15px/1.45 'DM Sans', system-ui, -apple-system, Segoe UI, Roboto, sans-serif; overflow-x: clip; }
+  /* The DHQ crest as a gold ghost behind the page, the same treatment as the
+     front page's .brandwash (landing.html). */
+  .brandwash { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: url("img/logo.png") no-repeat center 18% / min(720px, 86vw) auto;
+    opacity: .13; mix-blend-mode: screen; filter: blur(4px);
+    -webkit-mask-image: radial-gradient(125% 105% at 50% 20%, #000 26%, transparent 74%);
+    mask-image: radial-gradient(125% 105% at 50% 20%, #000 26%, transparent 74%); }
+  .wrap { position: relative; z-index: 1; max-width: 1240px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top, 0px)) max(5vw, 16px, env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) max(5vw, 16px, env(safe-area-inset-left, 0px)); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--gold); text-decoration: none; font: 700 18px 'Rajdhani', sans-serif; letter-spacing: .08em; }
+  .brand img { width: 34px; height: 34px; border-radius: var(--card-radius-sm, 8px); }
+  .back { color: var(--gold); text-decoration: none; border: 1px solid rgba(212,175,55,.55); border-radius: 999px; padding: 8px 16px; font-weight: 600; font-size: 14px; }
+  .back:hover { filter: brightness(1.15); }
+  h1 { margin: 0 0 4px; font: 700 clamp(32px, 5vw, 48px)/1.05 'Rajdhani', sans-serif; letter-spacing: .01em; }
+  h1 span { color: var(--gold); }
+  .sub { margin: 0 0 24px; color: var(--muted); font-size: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px; }
+  .panel { background: linear-gradient(180deg, rgba(212,175,55,.035), rgba(212,175,55,0) 40%), var(--panel); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); border: 1px solid var(--gold-line); border-radius: var(--card-radius, 10px); box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 14px 34px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.4); display: flex; flex-direction: column; height: 520px; overflow: hidden; transition: border-color .2s ease; }
+  .panel:hover { border-color: var(--gold-line-strong); }
+  .panel-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: linear-gradient(180deg, rgba(212,175,55,.10), rgba(212,175,55,.03)), var(--panel-head); border-bottom: 1px solid var(--gold-line); }
+  .panel-head h2 { margin: 0; font: 700 20px/1.1 'Rajdhani', sans-serif; letter-spacing: .04em; }
+  .panel-head .who { color: var(--muted); font-size: 13px; }
+  .icon { flex: none; width: 30px; height: 30px; border-radius: var(--card-radius-sm, 8px); display: grid; place-items: center; background: #1A1710; border: 1px solid rgba(212,175,55,.35); color: var(--gold); }
+  .icon svg { width: 16px; height: 16px; fill: currentColor; }
+  .pill { margin-left: auto; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+  .pill.live { color: #4ADE80; border: 1px solid rgba(74,222,128,.4); }
+  .pill.live::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4ADE80; margin-right: 6px; vertical-align: 1px; animation: pulse 2s infinite; }
+  .pill.soon { color: var(--muted); border: 1px solid var(--line-strong); }
+  @keyframes pulse { 50% { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .pill.live::before { animation: none; } }
+  .panel-body { flex: 1; min-height: 0; padding: 12px 16px 0; }
+  /* Header search for the NFL News box (drives the box's own search). */
+  .head-search { margin-left: auto; flex: 0 1 230px; }
+  .head-search input { width: 100%; font: inherit; font-size: 16px; line-height: 1.2; color: var(--text); background: rgba(255,255,255,.04); border: 1px solid rgba(212,175,55,.3); border-radius: 999px; padding: 5px 12px; outline: none; }
+  .head-search input:focus { border-color: var(--gold); }
+  .head-search input::placeholder { color: var(--muted); }
+  .head-search + .pill { margin-left: 0; }
+  @media (max-width: 520px) { .panel-head:has(.head-search) { flex-wrap: wrap; } .head-search { order: 3; flex: 1 1 100%; margin-left: 0; } .head-search + .pill { margin-left: auto; } }
+  /* GRID 32 box: the GRID 32 logo instead of a plain title (owner ask 2026-12-04). */
+  .g32-logo { line-height: 0; }
+  .g32-logo img { display: block; height: 30px; width: auto; }
+  .g32-brand .who { display: block; margin-top: 5px; }
+  .panel-body iframe { width: 100%; height: 100%; border: 0; display: block; background: transparent; }
+  .placeholder { height: 100%; display: flex; flex-direction: column; gap: 12px; padding-bottom: 16px; }
+  .ghost { border: 1px dashed var(--line-strong); border-radius: var(--card-radius-sm, 8px); padding: 14px; }
+  .ghost i { display: block; height: 10px; border-radius: 3px; background: rgba(255,255,255,.06); margin-bottom: 8px; }
+  .ghost i:nth-child(1) { width: 70%; height: 12px; background: rgba(212,175,55,.16); }
+  .ghost i:nth-child(2) { width: 95%; }
+  .ghost i:nth-child(3) { width: 55%; margin-bottom: 0; }
+  .note { margin-top: auto; color: var(--muted); font-size: 13px; text-align: center; }
+  .g32 { display: flex; flex-direction: column; padding-bottom: 14px; }
+  .g32-tag { margin: 0 0 8px; color: var(--gold); font: 600 14px 'DM Sans', sans-serif; }
+  .g32-list { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto; }
+  .g32-list li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .g32-list a { color: var(--text); font-weight: 700; text-decoration: none; }
+  .g32-list a:hover { text-decoration: underline; }
+  /* Post picture (owner ask 2026-12-04): small, at the far right of each post's title. */
+  .g32-pic { display: block; overflow: hidden; border-radius: var(--card-radius-sm, 8px); background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+  .g32-pic img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .2s ease; }
+  .g32-pic:hover img { transform: scale(1.02); }
+  @media (prefers-reduced-motion: reduce) { .g32-pic img { transition: none; } }
+  /* A person's photo: keep the face in view when the wide box crops it. */
+  .g32-list li.g32-face .g32-pic img { object-position: 50% 30%; }
+  .g32-list li.g32-row { display: flex; gap: 12px; align-items: flex-start; }
+  /* Same size and shape as the NFL News pictures (nfl-news-box.html), kept on the right. */
+  .g32-list li.g32-row .g32-pic { flex: none; order: 2; width: 112px; height: 74px; border-radius: var(--card-radius-xs, 5px); border: 0; background: var(--line); }
+  @media (max-width: 480px) { .g32-list li.g32-row .g32-pic { width: 84px; height: 56px; } }
+  .g32-list li.g32-row .g32-body { flex: 1; min-width: 0; order: 1; }
+  .g32-sub { margin-top: 3px; color: #C9C4B8; font-size: 13.5px; }
+  .g32-date { margin-top: 3px; color: var(--muted); font-size: 12px; }
+  .g32-list li.g32-msg { border: 0; color: var(--muted); padding: 24px 4px; text-align: center; }
+  .g32-msg strong { display: block; color: var(--text); font-size: 16px; margin-bottom: 4px; }
+  .g32-cta { margin-top: 12px; align-self: flex-start; color: var(--gold); text-decoration: none; font-weight: 600; font-size: 14px; border: 1px solid rgba(212,175,55,.55); border-radius: 999px; padding: 8px 16px; }
+  .g32-cta:hover { filter: brightness(1.15); }
+  .xbox { display: flex; flex-direction: column; padding-bottom: 14px; }
+  .x-pic { flex: 1; min-height: 0; display: block; border-radius: var(--card-radius-sm, 8px); overflow: hidden; border: 1px solid var(--line); background: #fff; }
+  .x-pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; transition: transform .2s ease; }
+  .x-pic:hover img { transform: scale(1.02); }
+  @media (prefers-reduced-motion: reduce) { .x-pic img { transition: none; } }
+  @media (max-width: 760px) {
+    .grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .panel { height: 460px; }
+  }
+</style>
+</head>
+<body>
+<div class="brandwash" aria-hidden="true"></div>
+<div class="wrap">
+  <header>
+    <a class="brand" href="landing.html"><img src="img/logo.png" alt="" width="34" height="34">DYNASTY HQ</a>
+    <a class="back" href="landing.html">&larr; Back to DHQ</a>
+  </header>
+
+  <h1>DHQ <span>MEDIA CENTER</span></h1>
+  <p class="sub">NFL news, GRID 32 and the latest from DHQ, all in one place.</p>
+
+  <div class="grid">
+    <section class="panel" aria-labelledby="h-news">
+      <div class="panel-head">
+        <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h13v16H6a2 2 0 0 1-2-2V4Zm15 4h1a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2V8ZM7 7v3h7V7H7Zm0 5v1.5h7V12H7Zm0 3.5V17h5v-1.5H7Z"/></svg></span>
+        <h2 id="h-news">NFL News Updates</h2>
+        <label class="head-search"><input type="search" id="newsQ" placeholder="Search news…" aria-label="Search the news" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
+        <span class="pill live">Live</span>
+      </div>
+      <div class="panel-body"><iframe id="newsFrame" src="nfl-news-box.html?embed&search=parent" title="NFL News Updates"></iframe></div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-grid">
+      <div class="panel-head">
+        <div class="g32-brand"><h2 id="h-grid" class="g32-logo"><img src="media/grid32-logo.png?v=20261204" width="480" height="129" alt="GRID 32"></h2><span class="who">Substack · Presented by DHQ Football</span></div>
+        <span class="pill live">Live</span>
+      </div>
+      <div class="panel-body g32">
+        <p class="g32-tag">32 Teams. One Game. Endless Conversation.</p>
+        <ul class="g32-list" id="g32List" aria-live="polite"><li class="g32-msg">Loading GRID 32…</li></ul>
+        <a class="g32-cta" href="https://grid32.substack.com" target="_blank" rel="noopener">Read &amp; subscribe on Substack <span aria-hidden="true">&rarr;</span></a>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-steve">
+      <div class="panel-head">
+        <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L1 2h6.3l4.4 5.8L18.9 2Zm-1.1 18.1h1.7L6.3 3.8H4.5l13.3 16.3Z"/></svg></span>
+        <div><h2 id="h-steve">Steve Crusinberry</h2><span class="who">@DHQSteve on X</span></div>
+        <span class="pill soon">From X</span>
+      </div>
+      <div class="panel-body xbox">
+        <a class="x-pic" href="https://x.com/DHQSteve" target="_blank" rel="noopener"><img src="media/x-dhqsteve.jpg?v=20261204" width="1200" height="803" loading="lazy" alt="Steve Crusinberry's X profile, @DHQSteve"></a>
+        <a class="g32-cta" href="https://x.com/DHQSteve" target="_blank" rel="noopener">View @DHQSteve on X <span aria-hidden="true">&rarr;</span></a>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-dhq">
+      <div class="panel-head">
+        <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L1 2h6.3l4.4 5.8L18.9 2Zm-1.1 18.1h1.7L6.3 3.8H4.5l13.3 16.3Z"/></svg></span>
+        <div><h2 id="h-dhq">Dynasty HQ</h2><span class="who">@DHQFootball on X</span></div>
+        <span class="pill soon">From X</span>
+      </div>
+      <div class="panel-body xbox">
+        <a class="x-pic" href="https://x.com/DHQFootball" target="_blank" rel="noopener"><img src="media/x-dhqfootball.jpg?v=20261204" width="1200" height="803" loading="lazy" alt="Dynasty HQ's X profile, @DHQFootball"></a>
+        <a class="g32-cta" href="https://x.com/DHQFootball" target="_blank" rel="noopener">View @DHQFootball on X <span aria-hidden="true">&rarr;</span></a>
+      </div>
+    </section>
+  </div>
+</div>
+<script>
+{
+  // GRID 32 box: the Substack's latest posts via the site's /api/grid32 relay
+  // (functions/api/grid32.js; Substack's feed can't be read cross-site).
+  const list = document.getElementById('g32List');
+  const msg = (title, line) => {
+    list.innerHTML = '';
+    const li = document.createElement('li'); li.className = 'g32-msg';
+    const t = document.createElement('strong'); t.textContent = title; li.append(t, line);
+    list.append(li);
+  };
+  const when = d => { const t = new Date(d); return isNaN(t) ? '' : t.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }); };
+  async function loadGrid32() {
+    try {
+      // dhqfootball.com serves the relay itself; the phone app and the other copies ask the website's.
+      const G32 = /(^|\.)dhqfootball\.com$/.test(location.hostname) ? '/api/grid32' : 'https://www.dhqfootball.com/api/grid32';
+      const res = await fetch(G32, { cache: 'no-cache' });
+      if (!res.ok) throw new Error(res.status);
+      const doc = new DOMParser().parseFromString(await res.text(), 'text/xml');
+      const items = [...doc.querySelectorAll('item')].slice(0, 12);
+      if (!items.length) { msg('The first issue is on its way.', 'New GRID 32 posts will show up here as soon as they are published.'); return; }
+      list.innerHTML = '';
+      items.forEach((it, i) => {
+        const get = tag => (it.querySelector(tag)?.textContent || '').trim();
+        const href = get('link') || 'https://grid32.substack.com';
+        const li = document.createElement('li');
+        // The post's picture (owner ask 2026-12-04: "Just me"): always the author's photo (Steve's
+        // Substack profile photo, added by /api/grid32 as <authorPhoto>). Only if that is missing:
+        // the first picture inside the article, else the cover graphic (<enclosure>).
+        let pic = get('authorPhoto'), face = !!pic;
+        if (!pic) {
+          const inBody = get('content\\:encoded').match(/<img[^>]+src="([^"]+)"/);
+          pic = inBody ? inBody[1].replace(/&amp;/g, '&') : (it.querySelector('enclosure')?.getAttribute('url') || '').trim();
+        }
+        if (!/^https:\/\//.test(pic)) pic = '';
+        if (pic) {
+          li.className = 'g32-row' + (face ? ' g32-face' : '');
+          const t = document.createElement('a'); t.className = 'g32-pic'; t.href = href; t.target = '_blank'; t.rel = 'noopener'; t.tabIndex = -1; t.setAttribute('aria-hidden', 'true');
+          const img = document.createElement('img'); img.src = pic; img.alt = ''; img.loading = i < 3 ? 'eager' : 'lazy'; img.referrerPolicy = 'no-referrer';
+          img.onerror = () => { t.remove(); li.className = ''; };
+          t.append(img); li.append(t);
+        }
+        const body = document.createElement('div'); body.className = 'g32-body';
+        const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = get('title');
+        body.append(a); li.append(body);
+        const sub = get('description').replace(/<[^>]*>/g, '').trim();
+        if (sub) { const d = document.createElement('div'); d.className = 'g32-sub'; d.textContent = sub; body.append(d); }
+        const dt = document.createElement('div'); dt.className = 'g32-date'; dt.textContent = when(get('pubDate')); body.append(dt);
+        list.append(li);
+      });
+    } catch (e) {
+      msg('GRID 32 is not reachable right now.', 'Try again in a few minutes, or read it on Substack below.');
+    }
+  }
+  loadGrid32();
+  setInterval(loadGrid32, 15 * 60 * 1000);
+}
+</script>
+<script>
+{
+  // Header search box: drives the NFL News box's search (nfl-news-box.html, same site).
+  const q = document.getElementById('newsQ'), frame = document.getElementById('newsFrame');
+  const send = () => { try { frame.contentWindow.newsSearch && frame.contentWindow.newsSearch(q.value); } catch (e) {} };
+  q.addEventListener('input', send); frame.addEventListener('load', send);
+}
+</script>
+</body>
+</html>
