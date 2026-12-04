@@ -185,9 +185,18 @@
     try {
       // dhqfootball.com serves the relay itself; the phone app and the other copies ask the website's.
       const G32 = /(^|\.)dhqfootball\.com$/.test(location.hostname) ? '/api/grid32' : 'https://dhqfootball.com/api/grid32';
-      const res = await fetch(G32, { cache: 'no-cache' });
-      if (!res.ok) throw new Error(res.status);
-      const doc = new DOMParser().parseFromString(await res.text(), 'text/xml');
+      // One retry, then this browser's last good copy (dhq_g32_v1), so a moment
+      // when Substack is busy never empties the box.
+      let text = null;
+      for (let i = 0; i < 2 && text == null; i++) {
+        try { const res = await fetch(G32, { cache: 'no-cache' }); if (res.ok) text = await res.text(); } catch (e) { /* retry */ }
+        if (text != null && !/<rss[\s>]/.test(text)) text = null;
+        if (text == null && i === 0) await new Promise(r => setTimeout(r, 2000));
+      }
+      if (text != null) { try { localStorage.setItem('dhq_g32_v1', text); } catch (e) { /* full or blocked */ } }
+      else { try { text = localStorage.getItem('dhq_g32_v1'); } catch (e) { text = null; } }
+      if (text == null) throw new Error('unavailable');
+      const doc = new DOMParser().parseFromString(text, 'text/xml');
       const items = [...doc.querySelectorAll('item')].slice(0, 12);
       if (!items.length) { msg('The first issue is on its way.', 'New GRID 32 posts will show up here as soon as they are published.'); return; }
       list.innerHTML = '';
