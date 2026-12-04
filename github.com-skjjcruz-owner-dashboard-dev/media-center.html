@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://substack-post-media.s3.amazonaws.com https://substackcdn.com; connect-src 'self' https://www.dhqfootball.com; frame-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://substack-post-media.s3.amazonaws.com https://substackcdn.com; connect-src 'self' https://dhqfootball.com; frame-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'">
 <title>DHQ Media Center</title>
 <!-- DHQ Media Center (owner ask 2026-12-02; ported from the Lab 2026-12-04).
      Four boxes: NFL News (live, nfl-news-box.html?embed), GRID 32 Substack,
@@ -184,7 +184,7 @@
   async function loadGrid32() {
     try {
       // dhqfootball.com serves the relay itself; the phone app and the other copies ask the website's.
-      const G32 = /(^|\.)dhqfootball\.com$/.test(location.hostname) ? '/api/grid32' : 'https://www.dhqfootball.com/api/grid32';
+      const G32 = /(^|\.)dhqfootball\.com$/.test(location.hostname) ? '/api/grid32' : 'https://dhqfootball.com/api/grid32';
       const res = await fetch(G32, { cache: 'no-cache' });
       if (!res.ok) throw new Error(res.status);
       const doc = new DOMParser().parseFromString(await res.text(), 'text/xml');
