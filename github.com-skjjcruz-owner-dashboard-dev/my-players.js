@@ -66,7 +66,14 @@
 
   function message(next) {
     if (api.state === 'loading') return 'Loading your players…';
-    if (api.state === 'signedout') return 'Sign in to DHQ to see only the players from all your leagues. <a href="landing.html?signin&amp;next=' + encodeURIComponent(next || '') + '">Sign in</a>';
+    // Not a member: Join (the front page's Sleeper / ESPN / MFL box) comes first; a member who is
+    // signed out uses Sign in. Either way they come back to this page (owner ask 2026-12-04).
+    if (api.state === 'signedout') {
+      var nx = encodeURIComponent(next || '');
+      return '<span style="display:block;width:100%;text-align:center">Join DHQ for FREE to see only the players from all your leagues.<br>'
+        + '<a href="landing.html?next=' + nx + '" style="display:inline-block;margin:12px 0 8px;padding:10px 22px;border-radius:999px;background:#D4AF37;color:#08090C;font-weight:700;text-decoration:none">Join for FREE</a><br>'
+        + 'Already a member? <a href="landing.html?signin&amp;next=' + nx + '">Sign in</a></span>';
+    }
     if (api.state === 'error') return 'Couldn’t load your leagues from Sleeper just now. Try again in a few minutes.';
     return api.ids.size ? '' : 'No players found on your Sleeper rosters this season.';
   }

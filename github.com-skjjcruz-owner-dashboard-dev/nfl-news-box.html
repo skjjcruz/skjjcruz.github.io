@@ -202,7 +202,8 @@ function render() {
     .sort((a, b) => (b.top ? 1 : 0) - (a.top ? 1 : 0) || new Date(b.time) - new Date(a.time));   // top story first, then newest first
   if (filter === 'mine' && myState !== 'ready') {
     const msg = { loading: 'Loading your players…',
-      signedout: 'Sign in to DHQ to see news on the players from all your leagues. <a href="landing.html?signin&next=' + backPage() + '" target="_top">Sign in</a>',
+      // Not a member: Join (the front page's Sleeper / ESPN / MFL box); a signed-out member: Sign in.
+      signedout: '<span style="display:block;width:100%;text-align:center">Join DHQ for FREE to see news on the players from all your leagues.<br><a href="landing.html?next=' + backPage() + '" target="_top" style="display:inline-block;margin:12px 0 8px;padding:10px 22px;border-radius:999px;background:#D4AF37;color:#08090C;font-weight:700;text-decoration:none">Join for FREE</a><br>Already a member? <a href="landing.html?signin&next=' + backPage() + '" target="_top">Sign in</a></span>',
       error: 'Couldn\'t load your leagues from Sleeper just now. Try again in a few minutes.' }[myState];
     list.innerHTML = '<li class="empty">' + msg + '</li>'; return;
   }

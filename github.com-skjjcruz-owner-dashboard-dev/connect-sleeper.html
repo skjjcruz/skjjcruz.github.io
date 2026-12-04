@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="dhq-build" content="b194a-caa15f3c96">
+  <meta name="dhq-build" content="b194a-2af422ee53">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://sxshiqyxhhifvtfqawbq.supabase.co https://api.sleeper.app https://api.myfantasyleague.com https://*.myfantasyleague.com https://lm-api-reads.fantasy.espn.com https://fantasysports.yahooapis.com https://*.sentry.io; worker-src 'self' blob:; base-uri 'self'; object-src 'none';">
   <title>Dynasty HQ — Connect your leagues</title>
@@ -60,8 +60,9 @@
           || localStorage.getItem('mfl_league_id')
           || localStorage.getItem('espn_league_id');
         if (onboarded) {
+          var nxt = null; try { nxt = sessionStorage.getItem('dhq_next_v1'); if (['news.html', 'media-center.html', 'projections.html#values', 'projections.html#weekly', 'trade.html', 'startsit.html'].indexOf(nxt) < 0) nxt = null; else sessionStorage.removeItem('dhq_next_v1'); } catch (e) { nxt = null; }
           // Scout was retired 2026-11-09; an old 'scout' preference lands here too.
-          window.location.replace('index.html');
+          window.location.replace(nxt || 'index.html');
           return;
         }
         reveal(); // signed in, no league linked -> show the connect form
@@ -433,7 +434,14 @@
       return pendingPush;
     }
 
+    // ?next= (owner ask 2026-12-04): someone who tapped "Join" on a My Players button
+    // (News, Media Center, the free tools) comes back to that page once their league is in.
+    function takeNext() {
+      try { const n = sessionStorage.getItem('dhq_next_v1'); if (['news.html', 'media-center.html', 'projections.html#values', 'projections.html#weekly', 'trade.html', 'startsit.html'].indexOf(n) > -1) { sessionStorage.removeItem('dhq_next_v1'); return n; } } catch (e) { /* storage blocked */ }
+      return null;
+    }
     function destForUser() {
+      const nx = takeNext(); if (nx) return nx;
       const pref = localStorage.getItem('fw_preferred_view');
       if (pref === 'warroom') return WARROOM_URL;
       // Deterministic default: always the War Room league picker (no orientation flip).
