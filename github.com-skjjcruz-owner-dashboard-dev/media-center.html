@@ -204,21 +204,24 @@
         const get = tag => (it.querySelector(tag)?.textContent || '').trim();
         const href = get('link') || 'https://grid32.substack.com';
         const li = document.createElement('li');
-        // The post's picture (owner ask 2026-12-04: "Just me"): always the author's photo (Steve's
-        // Substack profile photo, added by /api/grid32 as <authorPhoto>). Only if that is missing:
-        // the first picture inside the article, else the cover graphic (<enclosure>).
-        let pic = get('authorPhoto'), face = !!pic;
-        if (!pic) {
-          const inBody = get('content\\:encoded').match(/<img[^>]+src="([^"]+)"/);
-          pic = inBody ? inBody[1].replace(/&amp;/g, '&') : (it.querySelector('enclosure')?.getAttribute('url') || '').trim();
-        }
-        if (!/^https:\/\//.test(pic)) pic = '';
-        if (pic) {
-          li.className = 'g32-row' + (face ? ' g32-face' : '');
+        // The post's picture (owner ask 2026-12-05): the article's own picture — its cover
+        // (<enclosure>), else the first picture inside the article. Only a post with no picture
+        // at all shows the author's photo (added by /api/grid32 as <authorPhoto>).
+        // Each picture is tried as given, then as Substack's original file (the part after
+        // substackcdn's /image/fetch/.../), in case one of them doesn't load.
+        const inBody = (it.getElementsByTagName('content:encoded')[0]?.textContent || '').match(/<img[^>]+src="([^"]+)"/);
+        const orig = u => { const m = /^https:\/\/substackcdn\.com\/image\/fetch\/[^/]*\/(https%3A%2F%2F.+)$/.exec(u); try { return m ? decodeURIComponent(m[1]) : ''; } catch (e) { return ''; } };
+        const pics = [];
+        [(it.querySelector('enclosure')?.getAttribute('url') || '').trim(), inBody ? inBody[1].replace(/&amp;/g, '&') : '']
+          .forEach(u => { if (/^https:\/\//.test(u)) { pics.push([u, false]); const o = orig(u); if (/^https:\/\//.test(o)) pics.push([o, false]); } });
+        const face = get('authorPhoto'); if (/^https:\/\//.test(face)) pics.push([face, true]);
+        if (pics.length) {
           const t = document.createElement('a'); t.className = 'g32-pic'; t.href = href; t.target = '_blank'; t.rel = 'noopener'; t.tabIndex = -1; t.setAttribute('aria-hidden', 'true');
-          const img = document.createElement('img'); img.src = pic; img.alt = ''; img.loading = i < 3 ? 'eager' : 'lazy'; img.referrerPolicy = 'no-referrer';
-          img.onerror = () => { t.remove(); li.className = ''; };
-          t.append(img); li.append(t);
+          const img = document.createElement('img'); img.alt = ''; img.loading = i < 3 ? 'eager' : 'lazy'; img.referrerPolicy = 'no-referrer';
+          let k = 0;
+          const show = () => { img.src = pics[k][0]; li.className = 'g32-row' + (pics[k][1] ? ' g32-face' : ''); };
+          img.onerror = () => { k++; if (k < pics.length) show(); else { t.remove(); li.className = ''; } };
+          show(); t.append(img); li.append(t);
         }
         const body = document.createElement('div'); body.className = 'g32-body';
         const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = get('title');
