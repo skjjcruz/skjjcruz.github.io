@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://sxshiqyxhhifvtfqawbq.supabase.co; frame-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'">
 <title>DHQ NFL News</title>
 <!-- DHQ NFL News (owner ask 2026-12-04): the Media Center's NFL News box as
      a page of its own, for GRID 32's "News" tab on Substack
@@ -126,5 +126,7 @@
   q.addEventListener('input', send); frame.addEventListener('load', send);
 }
 </script>
+<!-- Visit tracking for Mission Control (owner ask 2026-12-06): where the visit came from, e.g. GRID 32 on Substack. -->
+<script src="js/shared/front-visit.js?v=20261206fv2"></script>
 </body>
 </html>

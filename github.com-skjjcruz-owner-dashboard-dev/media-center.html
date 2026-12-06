@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://substack-post-media.s3.amazonaws.com https://substackcdn.com; connect-src 'self' https://dhqfootball.com; frame-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://substack-post-media.s3.amazonaws.com https://substackcdn.com; connect-src 'self' https://sxshiqyxhhifvtfqawbq.supabase.co https://dhqfootball.com; frame-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'">
 <title>DHQ Media Center</title>
 <!-- DHQ Media Center (owner ask 2026-12-02; ported from the Lab 2026-12-04).
      Four boxes: NFL News (live, nfl-news-box.html?embed), GRID 32 Substack,
@@ -247,5 +247,7 @@
   q.addEventListener('input', send); frame.addEventListener('load', send);
 }
 </script>
+<!-- Visit tracking for Mission Control (owner ask 2026-12-06): where the visit came from, e.g. GRID 32 on Substack. -->
+<script src="js/shared/front-visit.js?v=20261206fv2"></script>
 </body>
 </html>
