@@ -251,6 +251,7 @@ button,input,select{font:inherit;color:inherit}
 .sc-how{margin:10px 0 0;font-size:11.5px;color:var(--faint);line-height:1.45}
 .sc-empty{margin:0;font-size:13px;color:var(--faint)}
 .prow .c.last{color:var(--white);font-weight:600}
+.prow .c.last.now{color:var(--gold)}
 .prow .c.dhq{color:var(--gold);font-weight:700;font-size:12.5px}
 .prow .c.alt{color:var(--soft)}
 .prow .c.alt.up{color:#7DDCA3} .prow .c.alt.down{color:#F1948A}
@@ -308,6 +309,7 @@ button,input,select{font:inherit;color:inherit}
   .is-weekly .prow .c.dhq::after,.is-weekly .prow .c.res::after{display:block;margin-top:2px;font:600 8px var(--body);letter-spacing:.06em;color:var(--faint)}
   .is-weekly .prow .c.dhq::after{content:'DHQ'}
   .is-weekly .prow .c.res::after{content:'LAST WK'}
+  .is-weekly .prow .c.res.now::after{content:'THIS WK';color:var(--gold)}
   .is-past .prow .c.res::after{content:'ACTUAL'}
 }
 @media (max-width:600px){
@@ -711,8 +713,10 @@ button,input,select{font:inherit;color:inherit}
       ['espn', 'cbs'].forEach(function (k) { var src = pf[k] || {}; Object.keys(src).forEach(function (pid) { if (pid !== 'fetched' && src[pid] && Object.keys(src[pid]).length) w[k][pid] = { h: scoreLine(src[pid], rules), r: src[pid].rec || 0 }; }); });
       // The last column: this week shows LAST week's score; a past week shows that week's own result.
       var resWeek = isCur ? n - 1 : n;
-      return Promise.all([slate(n), resWeek >= 1 ? actuals(resWeek, rules) : {}, isCur && resWeek >= 1 ? slate(resWeek) : null]).then(function (x) {
-        w.slate = x[0]; w.res = x[1]; w.resBye = isCur ? (x[2] ? x[2].bye : {}) : x[0].bye;
+      // This week (owner ask 2026-12-06): a player whose game is already over (Thursday night,
+      // then each game as it ends) shows this week's points in that column instead (w.now).
+      return Promise.all([slate(n), resWeek >= 1 ? actuals(resWeek, rules) : {}, isCur && resWeek >= 1 ? slate(resWeek) : null, isCur ? actuals(n, rules) : null]).then(function (x) {
+        w.slate = x[0]; w.res = x[1]; w.resBye = isCur ? (x[2] ? x[2].bye : {}) : x[0].bye; w.now = x[3] || null;
         // the lock file's own matchups fill any gap in the scoreboard's
         Object.keys(w.info).forEach(function (pid) { var i = w.info[pid]; if (i && i.team && i.opp && !w.slate.opp[teamKey(i.team)]) w.slate.opp[teamKey(i.team)] = teamKey(i.opp); });
         return (WEEKS[n] = w);
@@ -752,7 +756,7 @@ button,input,select{font:inherit;color:inherit}
   var WCOLS = COLS.slice(0, 9).concat([
     { k: 'opp', l: 'Opp', t: "This week's opponent (@ means away)" },
     { k: 'dhq', l: 'DHQ Proj', t: "DHQ's projection this week, in your scoring" }, { k: 'slp', l: 'Sleeper', t: "Sleeper's projection, in your scoring" }, { k: 'espn', l: 'ESPN', t: "ESPN's projection, scored in your scoring" }, { k: 'cbs', l: 'CBS', t: "CBS's projection, scored in your scoring" },
-    { k: 'last', l: 'Last Wk', t: 'What the player actually scored last week, in your scoring' }
+    { k: 'last', l: 'Scored', t: "Points in your scoring: this week's in gold once his game is over, otherwise last week's" }
   ]).filter(function (c) { return !/^(slp|espn|cbs)$/.test(c.k) || SITE_COLS.indexOf(c.k) >= 0; });
   function drawHead() {
     var w = shownWeek(), past = w && !w.cur;
@@ -825,10 +829,12 @@ button,input,select{font:inherit;color:inherit}
       var r = DATA.values[p.id] || [], z = season(p.id, p.pos);
       var bye = W ? (W.slate.ok ? !!W.slate.bye[tm] : (W.cur && onBye(p.team))) : onBye(p.team);
       var res = W ? W.res : null, now = thisWeek(p);
+      var played = W && W.cur && W.now && W.now[p.id] != null && p.pos !== 'DEF' ? pts(weekRes(W.now, p.id, p.pos), p.pos) : null;
       return { p: p, value: playerValue(p.id), age: r[1] || null, proj: now.proj, bye: W ? bye : now.bye,
         pts: z ? z.pts : null, gp: z ? z.gp : null, apg: z ? z.ppg : null,
         dhq: bye || !W ? null : pts(weekProj(W, 'dhq', p.id, p.pos), p.pos), slp: bye || !W ? null : pts(weekProj(W, 'slp', p.id, p.pos), p.pos), espn: bye || !W ? null : pts(W.espn[p.id], p.pos), cbs: bye || !W ? null : pts(W.cbs[p.id], p.pos),
-        last: res && res[p.id] != null && p.pos !== 'DEF' ? pts(weekRes(res, p.id, p.pos), p.pos) : null, // team defense scoring is not in these rules
+        last: played != null ? played : res && res[p.id] != null && p.pos !== 'DEF' ? pts(weekRes(res, p.id, p.pos), p.pos) : null, // team defense scoring is not in these rules
+        lastNow: played != null,
         opp: bye || !W ? null : (W.slate.opp[tm] || null), away: !!(W && W.slate.away[tm]),
         lastBye: !!(W && W.resBye[W.cur ? teamKey(p.team) : tm]) };
     });
@@ -840,7 +846,7 @@ button,input,select{font:inherit;color:inherit}
   // DHQ / ESPN / CBS cells; a site 3+ points above or below DHQ is tinted.
   function weekCells(r) {
     var d = '\u2013';
-    var last = r.last != null ? '<span class="c last res">' + r.last.toFixed(1) + '</span>' : r.lastBye ? '<span class="c bye res">BYE</span>' : '<span class="c res">' + d + '</span>';
+    var last = r.last != null ? '<span class="c last res' + (r.lastNow ? ' now' : '') + '"' + (r.lastNow ? ' title="Scored this week"' : '') + '>' + r.last.toFixed(1) + '</span>' : r.lastBye ? '<span class="c bye res">BYE</span>' : '<span class="c res">' + d + '</span>';
     var opp = r.bye ? '<span class="c bye opp">BYE</span>' : '<span class="c opp">' + (r.opp ? (r.away ? '@' : '') + esc(r.opp) : d) + '</span>';
     if (r.bye) return opp + '<span class="c bye">BYE</span>' + SITE_COLS.map(function () { return '<span class="c bye">BYE</span>'; }).join('') + last;
     function alt(x) { if (x == null) return '<span class="c alt">' + d + '</span>'; var cls = r.dhq != null && x - r.dhq >= 3 ? ' up' : r.dhq != null && r.dhq - x >= 3 ? ' down' : ''; return '<span class="c alt' + cls + '">' + x.toFixed(1) + '</span>'; }
