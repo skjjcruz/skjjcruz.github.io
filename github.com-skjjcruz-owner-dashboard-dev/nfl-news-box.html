@@ -7,7 +7,7 @@
      media-center.html as nfl-news-box.html?embed. Reads ESPN, RotoWire and
      CBS straight from the browser, and (My Players) Sleeper's public API;
      story pictures come from ESPN's and CBS's image hosts. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://a.espncdn.com https://s.espncdn.com https://espnmedia-cdn.akamaized.net https://sportshub.cbsistatic.com; connect-src 'self' https://site.api.espn.com https://www.rotowire.com https://www.cbssports.com https://api.sleeper.app; base-uri 'self'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://dhqfootball.com https://site.api.espn.com https://www.rotowire.com https://www.cbssports.com https://api.sleeper.app; base-uri 'self'; object-src 'none'; form-action 'none'">
 <title>NFL News Box</title>
 <style>
   :root { --bg:#f4f5f7; --card:#fff; --text:#16181d; --muted:#666c78; --line:#e2e4e9; --accent:#c8102e; --new:#fff6d6; }
@@ -67,8 +67,8 @@
   html.embed ul { max-height:none; flex:1; min-height:0; }
   html.embed li { padding:10px 0; }
   html.embed .tabs button.on { background:#D4AF37; color:#08090C; border-color:#D4AF37; }
-  /* Media Center: DHQ gold headlines, light summary text. */
-  html.embed li .body > a { color:#E2BE4E; }
+  /* Headlines in white (owner ask 2026-12-07; were gold), gold on hover; light summary text. */
+  html.embed li .body > a { color:#F4F4F6; }
   html.embed li .body > a:hover { color:#F3D375; }
   html.embed .note { color:#D8D3C6; }
 
@@ -105,11 +105,15 @@ try { if (window.top === window && !/[?&]embed\b/.test(location.search)) locatio
 <script>
 // ---- Settings ----
 const REFRESH_MINUTES = 2;
-const MAX_ITEMS = 200;          // how many headlines to keep in the box
+const MAX_ITEMS = 300;          // how many headlines to keep in the box
 const SOURCES = [
   { name: 'ESPN',     url: 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/news?limit=50', type: 'espn' },
   { name: 'RotoWire', url: 'https://www.rotowire.com/rss/news.php?sport=NFL', type: 'rss' },
   { name: 'CBS',      url: 'https://www.cbssports.com/rss/headlines/nfl/',    type: 'rss' },
+  // Pro Football Talk, Pro Football Rumors, Yahoo Sports, FOX Sports, FantasyPros and RotoBaller
+  // (owner ask 2026-12-07), in one answer from the website's relay (functions/api/news.js): these
+  // sites don't let other websites read their feeds. The phone app and the Lab ask dhqfootball.com.
+  { name: 'More sources', url: (/(^|\.)dhqfootball\.com$/.test(location.hostname) ? '' : 'https://dhqfootball.com') + '/api/news', type: 'dhq' },
 ];
 
 // ---- Reading each source into one simple shape: {id, source, title, note, link, time, byline} ----
@@ -140,6 +144,17 @@ function fromRss(xmlText, sourceName) {
       image: (() => { const e = item.querySelector('enclosure'); const u = e ? (e.getAttribute('url') || '') : ''; return /^https:\/\//.test(u) && /\.(jpe?g|png|webp)(\?|$)/i.test(u) ? u : ''; })(),
     };
   });
+}
+
+function fromDhq(data) {
+  const out = [];
+  for (const s of Object.values((data && data.sources) || {})) {
+    for (const n of s.items || []) {
+      out.push({ id: n.id, source: s.name, title: n.title, note: '', text: n.title + ' ' + (n.text || '') + ' ' + (n.byline || ''),
+        link: n.link, time: n.time, byline: n.byline || '', image: /^https:\/\//.test(n.image || '') ? n.image : '' });
+    }
+  }
+  return out;
 }
 
 // ---- Labels ----
@@ -245,7 +260,7 @@ function render() {
 async function loadSource(src) {
   const res = await fetch(src.url, { cache: 'no-store' });
   if (!res.ok) throw new Error(src.name + ' ' + res.status);
-  return src.type === 'espn' ? fromEspn(await res.json()) : fromRss(await res.text(), src.name);
+  return src.type === 'espn' ? fromEspn(await res.json()) : src.type === 'dhq' ? fromDhq(await res.json()) : fromRss(await res.text(), src.name);
 }
 
 async function load() {
