@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="dhq-build" content="b194a-e53f72ab6e">
+<meta name="dhq-build" content="b194a-797d20b4dc">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://sxshiqyxhhifvtfqawbq.supabase.co https://hovnqztlbsgsywrbidbh.supabase.co https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://dhq-lab.pages.dev https://api.sleeper.app https://api.myfantasyleague.com https://*.myfantasyleague.com https://lm-api-reads.fantasy.espn.com https://fantasysports.yahooapis.com https://*.sentry.io; worker-src 'self' blob:; base-uri 'self'; object-src 'none';">
 <title>Dynasty HQ — Generic advice stops here.</title>
@@ -525,6 +525,35 @@ a.fg-entry { text-decoration: none; }
 .fg-entry > span:nth-child(2) > span { font-size: 14px; line-height: 1.4; color: var(--fg-silver); }
 .fg-entry b { margin-left: auto; color: var(--fg-gold); font-size: 20px; }
 
+.fg-right { display: flex; flex-direction: column; gap: 40px; min-width: 0; }
+.fg-news { padding: 0; overflow: hidden; border: 1px solid rgba(255,255,255,.14); border-radius: var(--r); background: rgba(10,11,14,.88); box-shadow: 0 8px 28px rgba(0,0,0,.35); }
+/* Framed like a small screen (owner ask 2026-12-09): a header bar (LIVE, NFL NEWS, the ticker), the stories, a footer bar. */
+.fg-news-bar { background: rgba(255,255,255,.05); border-bottom: 1px solid rgba(255,255,255,.10); }
+.fg-news-bar .fg-news-head { margin: 0; padding: 11px 16px; }
+/* 2026-12-09: the news reads as news, not a second War Room box: LIVE badge, ticker. */
+.fg-news-live { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; padding: 2px 8px; border-radius: 4px; background: #e5484d; color: #fff; font: 700 10px/1.4 var(--mono); letter-spacing: .12em; }
+.fg-news-live::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: fgLive 1.6s ease-in-out infinite; }
+@keyframes fgLive { 50% { opacity: .25; } }
+.fg-news-title { display: inline-flex; align-items: center; }
+.fg-news-title .fg-kicker { color: #f4f4f6; font-weight: 700; }
+/* The ticker line with the newest headlines */
+.fg-news-ticker { display: none; position: relative; overflow: hidden; margin: 0; padding: 8px 16px; border-top: 1px solid rgba(255,255,255,.07); background: rgba(0,0,0,.25); white-space: nowrap; mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.fg-ticker-on .fg-news-ticker { display: block; }
+.fg-news-ticker-run { display: inline-block; padding-left: 100%; animation: fgTick var(--tick-s, 60s) linear infinite; font-size: 13.5px; color: #e9e6dd; }
+.fg-news-ticker:hover .fg-news-ticker-run { animation-play-state: paused; }
+.fg-news-ticker-run a { color: inherit; text-decoration: none; }
+.fg-news-ticker-run a:hover { color: var(--fg-gold); }
+.fg-news-ticker-run b { color: #e5484d; margin: 0 14px; }
+@keyframes fgTick { to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .fg-news-live::before, .fg-news-ticker-run { animation: none; } .fg-news-ticker { overflow-x: auto; } .fg-news-ticker-run { padding-left: 0; } }
+.fg-news-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.fg-news-all { color: var(--fg-gold); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.fg-news-all:hover { filter: brightness(1.15); }
+.fg-news-frame { display: block; width: calc(100% - 32px); margin: 10px 16px 0; height: 300px; border: 0; background: transparent; color-scheme: dark; transition: height .25s ease; }
+.fg-news.open .fg-news-frame { height: 640px; }
+.fg-news-more { display: block; width: 100%; margin-top: 8px; padding: 11px 0; border: 0; border-top: 1px solid rgba(255,255,255,.10); background: rgba(255,255,255,.05); color: var(--fg-gold); font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1.2; cursor: pointer; }
+.fg-news-more:hover { filter: brightness(1.15); }
+@media (prefers-reduced-motion: reduce) { .fg-news-frame { transition: none; } }
 .fg-gate { padding: 30px; border: 1px solid #4b4432; border-radius: var(--r-lg); background: linear-gradient(110deg, rgba(39,37,29,.92), rgba(24,24,23,.92)); box-shadow: 0 10px 40px rgba(0,0,0,.35); }
 .fg-kicker { font: 500 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--forge); }
 .fg-gate h2 { margin: 10px 0 8px; font: 700 30px/1 var(--display); letter-spacing: .04em; text-transform: uppercase; color: var(--fg-white); }
@@ -578,6 +607,9 @@ a.fg-entry { text-decoration: none; }
 @media (max-width: 880px) {
   .fg-lower { grid-template-columns: minmax(0, 1fr); }
   .fg-gate { order: -1; }
+  .fg-right { order: -1; }
+  .fg-news-frame { height: 320px; }
+  .fg-news.open .fg-news-frame { height: 72vh; }
   .fg-rail { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 78%; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
   .fg-tile { scroll-snap-align: start; }
 }
@@ -631,6 +663,7 @@ a.fg-entry { text-decoration: none; }
   /* The War Room box: title, tabs, then the field and the button on one row */
   .fg-gate { padding: 14px; border-radius: var(--r); box-shadow: none; }
   .fg-kicker { display: none; }
+  .fg-news .fg-news-kicker { display: inline; }
   .fg-gate h2 { margin: 0 0 4px; font-size: 18px; letter-spacing: .03em; white-space: nowrap; }
   .fg-copy { margin: 0 0 10px; font-size: 0; line-height: 0; }
   .fg-copy #ask { font-size: 13px; line-height: 1.4; color: var(--fg-silver); }
@@ -901,15 +934,18 @@ a.fg-entry { text-decoration: none; }
 
     <div class="fg-lower">
       <section class="fg-entries" aria-label="Free tools">
+        <a class="fg-entry" href="player-card.html" id="cardEntry"><span class="fg-entry-icon" aria-hidden="true">P</span><span><strong>Player Cards</strong><span>Any player's value, stats and news</span></span><b aria-hidden="true">&rarr;</b></a>
         <a class="fg-entry" href="projections.html#values"><span class="fg-entry-icon" aria-hidden="true">V</span><span><strong>Player Valuations</strong><span>Every player's DHQ dynasty value</span></span><b aria-hidden="true">&rarr;</b></a>
         <a class="fg-entry" href="projections.html#weekly"><span class="fg-entry-icon" aria-hidden="true">W</span><span><strong>Weekly Player Projections</strong><span>Every player's DHQ projection this week</span></span><b aria-hidden="true">&rarr;</b></a>
         <a class="fg-entry" href="trade.html"><span class="fg-entry-icon" aria-hidden="true">T</span><span><strong>Trade Calculator</strong><span>Grade any deal before you send it</span></span><b aria-hidden="true">&rarr;</b></a>
         <a class="fg-entry" href="startsit.html"><span class="fg-entry-icon" aria-hidden="true">S</span><span><strong>Start Sit Advice</strong><span>Who to play this week, and why</span></span><b aria-hidden="true">&rarr;</b></a>
         <a class="fg-entry" href="commish.html"><span class="fg-entry-icon" aria-hidden="true">C</span><span><strong>Commissioner Calculator</strong><span>Tools for running your league</span></span><b aria-hidden="true">&rarr;</b></a>
         <a class="fg-entry" href="index.html" id="wireEntry"><span class="fg-entry-icon" aria-hidden="true">L</span><span><strong>League Wire</strong><span>Your league's own weekly newspaper</span></span><b aria-hidden="true">&rarr;</b></a>
-        <a class="fg-entry" href="media-center.html" id="mediaEntry"><span class="fg-entry-icon" aria-hidden="true">M</span><span><strong>DHQ Media Center</strong><span>NFL News · Articles · Social Media</span></span><b aria-hidden="true">&rarr;</b></a>
+        <a class="fg-entry" href="media-center.html" id="mediaEntry"><span class="fg-entry-icon" aria-hidden="true">M</span><span><strong>DHQ Media Center</strong><span>GRID 32 · DHQ on X</span></span><b aria-hidden="true">&rarr;</b></a>
+        <!-- The website lists "Get the iPhone App" here; this copy IS the app, so it is left out. -->
       </section>
 
+      <div class="fg-right">
       <section class="fg-gate" aria-labelledby="gate-title">
         <span class="fg-kicker">Your leagues</span>
         <h2 id="gate-title">Enter the <span>DHQ War Room</span></h2>
@@ -933,6 +969,21 @@ a.fg-entry { text-decoration: none; }
         <div class="note" id="note" role="alert" hidden></div>
         <p class="fine"><b>Free.</b> No account, no password. Dynasty, redraft, superflex and IDP.</p>
       </section>
+      <!-- NFL News, open on the welcome page (owner ask 2026-12-09): under the War Room box, short,
+           with Show more to open it taller. Stories, My Players and the tabs are inside the box
+           (nfl-news-box.html?embed); the box tells this page about a tap (dhq-news-tap) so it counts. -->
+      <section class="fg-news" id="fgNews" aria-labelledby="news-title">
+        <div class="fg-news-bar">
+        <div class="fg-news-head">
+          <span class="fg-news-title"><span class="fg-news-live">LIVE</span><span class="fg-kicker fg-news-kicker" id="news-title">NFL News</span></span>
+          <a class="fg-news-all" href="news.html">All NFL News <span aria-hidden="true">&rarr;</span></a>
+        </div>
+        <div class="fg-news-ticker" id="fgNewsTicker" aria-label="Latest headlines"><span class="fg-news-ticker-run" id="fgNewsTickerRun"></span></div>
+        </div>
+        <iframe class="fg-news-frame" id="fgNewsFrame" src="nfl-news-box.html?embed" title="NFL News Updates" loading="lazy"></iframe>
+        <button type="button" class="fg-news-more" id="fgNewsMore" aria-expanded="false" aria-controls="fgNewsFrame">Show more news <span aria-hidden="true">&#9662;</span></button>
+      </section>
+      </div>
     </div>
 
     <section class="fg-show" aria-labelledby="show-title">
@@ -997,7 +1048,7 @@ a.fg-entry { text-decoration: none; }
         var ask = document.querySelector('.fg-footer .fg-ask'), gate = document.querySelector('.fg-gate');
         if (!ask || !gate || !window.matchMedia) return;
         var foot = ask.parentNode, after = ask.nextSibling, slot = document.createElement('div');
-        slot.className = 'fg-ask-slot'; slot.hidden = true; gate.insertAdjacentElement('afterend', slot);
+        slot.className = 'fg-ask-slot'; slot.hidden = true; (gate.closest('.fg-right') || gate).insertAdjacentElement('afterend', slot);   // after the right column (War Room box + NFL News, 2026-12-09)
         var mq = window.matchMedia('(min-width: 881px), (min-width: 601px) and (max-width: 1366px) and (pointer: coarse)');   // desktop + iPad (owner ask 2026-11-18)
         function place() {
           if (mq.matches) { if (ask.parentNode !== slot) slot.appendChild(ask); slot.hidden = false; }
@@ -1316,6 +1367,11 @@ a.fg-entry { text-decoration: none; }
         const mode = el.getAttribute('data-open-sheet');
         return { target: mode === 'signup' ? 'join' : mode === 'signin' ? 'signin' : 'my_leagues', placement: el.id === 'navSignin' ? 'header' : 'footer' };
       }
+      // NFL News box (owner ask 2026-12-09): Show more / less (state before the tap) and All NFL News.
+      if (el.closest('#fgNewsTicker')) return { target: 'news', action: 'ticker' };
+      if (el.id === 'cardEntry') return { target: 'player_card' };
+      if (el.id === 'fgNewsMore') return { target: 'news', action: el.getAttribute('aria-expanded') === 'true' ? 'less' : 'more' };
+      if (/^news\.html/.test(href)) return { target: 'news', action: 'all' };
       if (/^projections\.html/.test(href)) return { target: 'projections', tab: /#weekly/.test(href) ? 'weekly' : 'values' };
       if (/^trade\.html/.test(href)) return { target: 'trade' };
       if (/^startsit\.html/.test(href)) return { target: 'startsit' };
@@ -1330,12 +1386,21 @@ a.fg-entry { text-decoration: none; }
     document.addEventListener('click', (evt) => {
       try {
         if (!window.DHQVisit || LANDING_EDITOR_PREVIEW) return;
-        const el = evt.target.closest?.('.fg-main a, .fg-footer a, .fg-header button, .fg-footer button, #btnGuest, #authBack, [data-ai-signup], .platform button');
+        const el = evt.target.closest?.('.fg-main a, .fg-footer a, .fg-header button, .fg-footer button, #btnGuest, #authBack, [data-ai-signup], .platform button, #fgNewsMore');
         if (!el) return;
         const meta = frontTarget(el);
         if (meta) window.DHQVisit.track('front_clicked', { module: 'landing', widget: null, meta });
       } catch (e) {}
     }, { capture: true });
+    // Taps inside the NFL News box (a story, My Players, a tab): the box is a same-site frame and
+    // tells this page (nfl-news-box.html posts dhq-news-tap), so a visitor reading the news counts.
+    window.addEventListener('message', (evt) => {
+      try {
+        if (evt.origin !== location.origin || !evt.data || evt.data.type !== 'dhq-news-tap') return;
+        if (!window.DHQVisit || LANDING_EDITOR_PREVIEW) return;
+        window.DHQVisit.track('front_clicked', { module: 'landing', widget: null, meta: { target: 'news', action: String(evt.data.what || 'tap').slice(0, 20) } });
+      } catch (e) {}
+    });
 
     // Reading counts too (owner ask 2026-11-29). A visitor who scrolls through the page or reads it for a
     // while never tapped anything, so they read "looked only" next to a robot that loaded the page once.
@@ -2403,6 +2468,54 @@ a.fg-entry { text-decoration: none; }
     if (vv) { vv.addEventListener('resize', sync); vv.addEventListener('scroll', pin); }
     window.addEventListener('resize', sync);
     panel.addEventListener('focusin', function () { setTimeout(sync, 60); setTimeout(sync, 400); });
+  })();
+</script>
+<script>
+  // NFL News box on the welcome page (owner ask 2026-12-09): Show more / Show less.
+  (function () {
+    var box = document.getElementById('fgNews'), btn = document.getElementById('fgNewsMore');
+    if (!box || !btn) return;
+    btn.addEventListener('click', function () {
+      var open = box.classList.toggle('open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.innerHTML = open ? 'Show less <span aria-hidden="true">&#9652;</span>' : 'Show more news <span aria-hidden="true">&#9662;</span>';
+      if (!open) box.scrollIntoView({ block: 'nearest' });
+      fit();
+    });
+    // Side by side (computer, iPad): the box's bottom lines up with the last button on the left
+    // (owner ask 2026-12-09), between 260 and 700 px of news. Show more still opens it to 640+.
+    var frame = document.getElementById('fgNewsFrame'), list = document.querySelector('.fg-entries');
+    var wide = window.matchMedia('(min-width: 881px)'), lastFit = 300;
+    function fit() {
+      if (!frame || !list) return;
+      if (!wide.matches) { frame.style.height = ''; return; }
+      if (box.classList.contains('open')) { frame.style.height = Math.max(640, lastFit + 300) + 'px'; return; }   // Show more: always taller than the fitted box
+      frame.style.height = '';
+      var want = list.getBoundingClientRect().bottom - box.getBoundingClientRect().top;
+      var rest = box.offsetHeight - frame.offsetHeight;
+      lastFit = Math.max(260, Math.min(700, Math.round(want - rest)));
+      frame.style.height = lastFit + 'px';
+    }
+    fit(); window.addEventListener('load', fit); window.addEventListener('resize', fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    // The ticker line (owner ask 2026-12-09): the 10 newest headlines the box has saved on this
+    // device (nflNewsBox), refreshed when the box saves new ones and every 2 minutes.
+    box.classList.add('fg-ticker-on');
+    var run = document.getElementById('fgNewsTickerRun');
+    function fill() {
+      var list = []; try { list = JSON.parse(localStorage.getItem('nflNewsBox') || '[]'); } catch (e) { list = []; }
+      list = list.filter(function (n) { return n && n.title && /^https:\/\//.test(n.link || ''); })
+        .sort(function (a, b) { return new Date(b.time) - new Date(a.time); }).slice(0, 10);
+      if (!list.length) return;
+      run.textContent = '';
+      list.forEach(function (n, i) {
+        if (i) { var dot = document.createElement('b'); dot.textContent = '\u25CF'; run.appendChild(dot); }
+        var a = document.createElement('a'); a.href = n.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = n.title + ' \u00B7 ' + n.source; run.appendChild(a);
+      });
+      run.style.setProperty('--tick-s', Math.max(40, Math.round(run.textContent.length / 9)) + 's');
+    }
+    fill(); setInterval(fill, 120000);
+    window.addEventListener('storage', function (e) { if (e.key === 'nflNewsBox') fill(); });   // the box (a same-site frame) just saved new stories
   })();
 </script>
 </body>

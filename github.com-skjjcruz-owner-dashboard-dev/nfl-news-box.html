@@ -33,7 +33,7 @@
   li { padding:10px 14px; border-bottom:1px solid var(--line); transition:background 3s; }
   li.fresh { background:var(--new); }
   li a { color:var(--text); text-decoration:none; font-weight:600; }
-  li a:hover { text-decoration:underline; }
+  @media (hover: hover) { li a:hover { text-decoration:underline; } }   /* touch screens keep a tapped headline looking like a hover; only real mice get it */
   li { display:flex; gap:12px; align-items:flex-start; }
   li .body { flex:1; min-width:0; }
   li a.thumb { flex:none; width:112px; height:74px; border-radius:5px; overflow:hidden; background:var(--line); }
@@ -69,7 +69,7 @@
   html.embed .tabs button.on { background:#D4AF37; color:#08090C; border-color:#D4AF37; }
   /* Headlines in white (owner ask 2026-12-07; were gold), gold on hover; light summary text. */
   html.embed li .body > a { color:#F4F4F6; }
-  html.embed li .body > a:hover { color:#F3D375; }
+  @media (hover: hover) { html.embed li .body > a:hover { color:#F3D375; } }
   html.embed .note { color:#D8D3C6; }
 
 /* My Players stands out (owner ask 2026-12-04): gold outline and text, solid gold when selected. */
@@ -229,7 +229,12 @@ function render() {
     list.append(li); return;
   }
   list.innerHTML = '';
+  // The same story from two sites (e.g. Pro Football Talk and Yahoo): shown once, the first (top story or newest).
+  const seenTitles = new Set();
   for (const n of shown) {
+    const tk = fold(n.title).replace(/[^a-z0-9]/g, '');
+    if (tk && seenTitles.has(tk)) continue;
+    seenTitles.add(tk);
     const li = document.createElement('li');
     if (n.fresh) li.className = 'fresh';
     if (n.image) {
@@ -290,6 +295,18 @@ async function load() {
   sw.className = 'sw'; sw.textContent = 'Updated ';   // the word drops on narrow boxes so the time fits on the tabs row
   st.replaceChildren(sw, t + (newCount ? ' · ' + newCount + ' new' : '') + (failed.length ? ' · ' + failed.join(', ') + ' unavailable' : ''));
 }
+
+// Inside the welcome page (landing.html), tell it about a tap so Mission Control counts the visitor
+// as engaged: a story, My Players, another tab, Join or Sign in. Same site only; nothing else is sent.
+document.addEventListener('click', e => {
+  try {
+    if (window.parent === window) return;
+    const el = e.target.closest('a, button'); if (!el) return;
+    const what = el.matches('.tabs button') ? (el.dataset.f === 'mine' ? 'my_players' : 'tab_' + el.dataset.f)
+      : /next=/.test(el.getAttribute('href') || '') ? (/signin/.test(el.getAttribute('href')) ? 'signin' : 'join') : 'story';
+    window.parent.postMessage({ type: 'dhq-news-tap', what }, location.origin);
+  } catch (x) { /* never in the way */ }
+}, true);
 
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button').forEach(x => x.classList.remove('on'));
