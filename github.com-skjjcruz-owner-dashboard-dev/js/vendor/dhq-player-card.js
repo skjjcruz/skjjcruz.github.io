@@ -1030,6 +1030,25 @@
     if (!LRAW[n]) { LRAW[n] = getJSON(CFG.locksBase + SEASON + '-w' + n + '.json'); LRAW[n].catch(function () { delete LRAW[n]; }); }
     return LRAW[n];
   }
+  // The week's games (2026-12-10): byes and opponents from DHQ's nfl-scoreboard (ESPN's scoreboard,
+  // the same read as Weekly Projections' slate()), so a team on bye shows BYE even when the lock
+  // has no schedule. → { ok, bye: {TEAM: 1}, opp: {TEAM: 'OPP'} }; ok false when it can't be read.
+  var SLATES = {};   // team codes: ESPN_TEAM above
+  function teamKey(t) { var a = String(t || '').toUpperCase(); return ESPN_TEAM[a] || a; }
+  function slateFile(n) {
+    if (!SLATES[n]) SLATES[n] = getJSON('https://sxshiqyxhhifvtfqawbq.supabase.co/functions/v1/nfl-scoreboard?week=' + n + '&seasontype=2').then(function (sb) {
+      var out = { ok: false, bye: {}, opp: {} };
+      ((sb && sb.week && sb.week.teamsOnBye) || []).forEach(function (t) { out.bye[teamKey(t.abbreviation)] = 1; });
+      ((sb && sb.events) || []).forEach(function (e) {
+        var cs = (e.competitions && e.competitions[0] && e.competitions[0].competitors) || [];
+        if (cs.length !== 2) return;
+        var a = teamKey(cs[0].team && cs[0].team.abbreviation), b = teamKey(cs[1].team && cs[1].team.abbreviation);
+        out.opp[a] = b; out.opp[b] = a;
+      });
+      out.ok = Object.keys(out.opp).length >= 10; return out;
+    }, function () { delete SLATES[n]; return { ok: false, bye: {}, opp: {} }; });
+    return SLATES[n];
+  }
   // The week's formula file (floor / ceiling and every factor behind the Half-PPR median), or null.
   function formulaFile(n) {
     if (!LFX[n]) LFX[n] = getJSON(CFG.locksBase + SEASON + '-w' + n + '-formula.json').then(function (x) { return (x && x.players) || {}; }, function () { delete LFX[n]; return null; });
@@ -1099,8 +1118,8 @@
   function weekProj(pid, pos, team) {
     var wk = CUR.week || FEED.week;
     if (!wk) return Promise.resolve({ wk: null, v: null, state: 'na', items: [] });
-    return Promise.all([lockFile(wk).catch(function () { return null; }), formulaFile(wk)]).then(function (r) {
-      var d = r[0], F = r[1] || {};
+    return Promise.all([lockFile(wk).catch(function () { return null; }), formulaFile(wk), slateFile(wk)]).then(function (r) {
+      var d = r[0], F = r[1] || {}, SL = r[2] || { ok: false, bye: {}, opp: {} };
       if (!d || !d.scorings || !d.scorings.half) return feedProj(pid, wk);
       var S = d.scorings, info = (d.players || {})[pid] || null, X = F[pid] || null, v = null;
       if (KIDP[pos]) {
@@ -1114,9 +1133,12 @@
         if (exact && exact[pid] && exact[pid][0] != null) v = exact[pid][0];
         else if (hrow && hrow[0] != null) v = rescore(hrow[0], REC_POS[pos] ? catches(pprRow(d), pid, hrow[0]) : 0, pos);
       }
-      var kick = d.kickoffs || {}, tm = String((info && info.team) || team || '').toUpperCase();
-      var bye = !!tm && Object.keys(kick).length >= 10 && !kick[tm] && !(info && info.opp);
-      var out = { wk: wk, v: v, lo: null, hi: null, items: whyItems(X, info), src: 'lock', opp: info && info.opp, state: v > 0 ? 'ok' : bye ? 'bye' : v === 0 ? 'zero' : 'none' };
+      var kick = d.kickoffs || {}, tm = teamKey((info && info.team) || team || '');
+      // On bye: the week's schedule says so (or, without it, the lock's kickoffs). A bye always
+      // shows BYE, even if the lock carries a number for him (Weekly Projections does the same).
+      var bye = !!tm && (SL.ok ? !!SL.bye[tm] : Object.keys(kick).length >= 10 && !kick[tm] && !(info && info.opp));
+      if (bye) v = null;
+      var out = { wk: wk, v: v, lo: null, hi: null, items: bye ? [] : whyItems(X, info), src: 'lock', opp: (info && info.opp) || SL.opp[tm] || null, state: bye ? 'bye' : v > 0 ? 'ok' : v === 0 ? 'zero' : 'none' };
       if (v > 0 && X && X.pts && X.pts[0] > 0) { var k = v / X.pts[0]; if (X.pts[1] != null) out.lo = X.pts[1] * k; if (X.pts[2] != null) out.hi = X.pts[2] * k; }
       return out;
     });

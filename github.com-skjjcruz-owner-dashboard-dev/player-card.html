@@ -167,7 +167,7 @@ a{color:var(--gold)}
   <p class="foot-note" id="foot">DHQ values come from the Dynasty HQ engine (refreshed every two hours); this week’s projection is DHQ’s weekly projection for the current NFL week, the same number as Weekly Projections and Start Sit. Player details, stats and news come from Sleeper; college stats and awards from ESPN. DHQ values are saved once a day from Nov 16, 2026 (the value trend); highlight clips come from the NFL’s YouTube channel.</p>
 </div>
 
-<script src="player-card/dhq-player-card.js?v=20261119card4"></script>
+<script src="player-card/dhq-player-card.js?v=20261210card5"></script>
 <script src="js/shared/front-visit.js?v=20261120fv1"></script>
 <script>
 (function () {
@@ -214,7 +214,8 @@ a{color:var(--gold)}
   var SET = (function () {
     var h = {}, m, re = /[#&](sc|tep|qb|teams|idp)=([\w.]+)/g;
     while ((m = re.exec(location.hash))) h[m[1]] = m[2];
-    if (!FROM && !h.sc) return null;
+    // Opened on its own too (owner ask 2026-12-10): the same settings as Weekly Projections (their saved
+    // choice on this device, else PPR / superflex), so the card's projection matches that tab.
     var saved = load('dhq_tc_league_v1') || {}, d = { scoring: 'ppr', qb: 'sf', tep: '0', teams: '12', idp: '0' }; // projections.html's defaults
     var g = function (k, hk) { return h[hk || k] != null ? h[hk || k] : saved[k] != null ? String(saved[k]) : d[k]; };
     var s = { scoring: g('scoring', 'sc'), qb: g('qb') === '1qb' ? '1qb' : 'sf', tep: /^(0?\.5|1|on|true)$/i.test(g('tep')) ? '0.5' : '0', teams: String(parseInt(g('teams'), 10) || 16), idp: g('idp') === '1' ? '1' : '0' };
