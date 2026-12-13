@@ -1,10 +1,10 @@
 {
   "build": "b194a-797d20b4dc",
   "tag": "b194a",
-  "builtAt": "2026-12-13T14:19:35.133Z",
+  "builtAt": "2026-12-13T14:20:21.968Z",
   "critical": false,
   "notes": "",
-  "commit": "51b9fe5f81de",
+  "commit": "13f00a52afd0",
   "pages": {
     "index.html": [
       "js/shared/shared-loader.js?v=bd3fd3242c",
