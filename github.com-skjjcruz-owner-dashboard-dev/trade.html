@@ -297,7 +297,9 @@ button,input,select{font:inherit;color:inherit}
   .sides{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px}
   .side{padding:10px 7px;gap:7px}
   .side-title{font-size:14px;letter-spacing:.08em}
-  .side-sel,.side-sel.one{display:flex;flex-direction:column;gap:5px;overflow:visible}
+  /* owner ask 2026-12-15: no roster status / DNA pickers on a phone (both stay 'Not sure'); the
+     players added sit right under YOU SEND / YOU GET, so both columns line up */
+  .side-sel,.side-sel.one,.side .side-empty,.side .chk{display:none!important}
   .side .fld{height:30px;padding-left:9px;width:100%;min-width:0}
   .side .fld > span{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto;min-width:0;max-width:50%}
   .side .fld .sel{flex:1 1 auto;min-width:0;height:28px;font-size:12px;padding:0 4px}
@@ -310,7 +312,7 @@ button,input,select{font:inherit;color:inherit}
   .rm{font-size:12px;padding:2px 0 2px 2px}
   .side-empty{display:block;font-size:11.5px;color:var(--faint);padding:2px 2px 0;line-height:1.35}
   .side .posseg{flex-wrap:wrap;justify-content:flex-start;border-radius:var(--r-sm);gap:3px}
-  .side .posseg{padding:3px;gap:2px}
+  .side .posseg{padding:3px;gap:2px;min-height:90px;align-content:flex-start}
   .side .posseg button{flex:0 0 auto;min-height:26px;padding:2px 6px;font-size:11px;letter-spacing:0;border-radius:999px}
   .side .posseg .mine{flex:1 0 auto}
   .side .filter{font-size:16px;min-height:38px;padding:8px 9px}
