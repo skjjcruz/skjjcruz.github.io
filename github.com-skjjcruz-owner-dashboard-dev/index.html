@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="dhq-build" content="b194a-4cd9e793c1">
+    <meta name="dhq-build" content="b194a-1914f10c0c">
     <meta name="dhq-engine-v" content="84df339ff0">
     <meta name="dhq-proj-model" content="6532543f1fba">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
@@ -2628,11 +2628,19 @@ WRShared.preloadMany(WR_SHARED_FILES);
         .tc-trade-root .tc-ta-total-row { padding:0.3rem 0.45rem; margin-top:0; gap:6px; }
         .tc-trade-root .tc-ta-total-label { font-size:0.62rem; }
         .tc-trade-root .tc-ta-total-val { font-size:1rem; }
-        .tc-trade-root .tc-ta-side .tc-ta-roster-filter { font-size:16px; min-height:38px; padding:0.25rem 0.5rem; border-radius:4px; }
+        .tc-trade-root .tc-ta-side .tc-ta-roster-filter { font-size:16px; min-height:38px; padding:0.25rem 0.5rem; border-radius:4px 4px 0 0; }
         .tc-trade-root .tc-ta-side .tc-ta-roster-filter::placeholder { font-size:0.74rem; }
         .tc-trade-root .tc-ta-side input[type=number]::placeholder { font-size:0.74rem; }
         .tc-trade-root .tc-ta-side .tc-ta-picker-toggle { font-size:0.7rem; padding:0 4px; min-height:38px; }
-        .tc-trade-root .tc-ta-roster-item { padding:0.3rem 0.35rem; font-size:0.74rem; gap:0.3rem; }
+        /* Roster list open by default, like the iPad (owner ask 2026-12-15:
+           "larger box with the team already loaded, you can see much of the
+           names, scroll for the rest"): a tall list that scrolls inside each
+           side without dragging the page, compact rows of dot / name / value
+           (the team code gives its room to the name). */
+        .tc-trade-root .tc-ta-side .tc-ta-roster-list-tall { max-height:340px; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+        .tc-trade-root .tc-ta-side .tc-ta-roster-item { min-height:36px; padding:0.2rem 0.4rem; font-size:0.78rem; gap:0.35rem; }
+        .tc-trade-root .tc-ta-side .tc-ta-roster-item .tc-ta-player-val { font-size:0.7rem; }
+        .tc-trade-root .tc-ta-side .tc-ta-pos-group-hdr { font-size:0.68rem; padding:0.2rem 0.4rem; }
         .tc-trade-root .tc-ta-roster-item .tc-ta-player-meta { display:none; }
         .wr-sheet .tc-ta-roster-inline { max-height:none; overflow:visible; margin-top:6px; border-top:1px solid rgba(212,175,55,0.2); border-radius:var(--card-radius-sm, 8px); }
         .wr-sheet .tc-ta-sticky-summary { position:static; box-shadow:none; }
@@ -3338,7 +3346,7 @@ WRShared.preloadMany(WR_SHARED_FILES);
      group, when the owning surface first calls wrLoadModuleGroup('<group>'). -->
 <script src="js/module-loader.js?v=08959b8260"></script>
 <script src="js/settings.js?v=07c623f2c2"></script>
-<script type="text/wr-deferred" data-wr-defer="trade" src="js/trade-calc.js?v=8f5c6f30cf"></script>
+<script type="text/wr-deferred" data-wr-defer="trade" src="js/trade-calc.js?v=c43cdb473e"></script>
 <script src="js/post-draft.js?v=61bcda3c71"></script>
 <!-- FA waiver tools (C2 wave): stat catalog + stat math, market display helpers, waiver engine (fa group, before free-agency.js) -->
 <script type="text/wr-deferred" data-wr-defer="fa" src="js/shared/stat-catalog.js?v=e7821fa56c"></script>

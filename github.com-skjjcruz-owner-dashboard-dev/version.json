@@ -1,10 +1,10 @@
 {
-  "build": "b194a-4cd9e793c1",
+  "build": "b194a-1914f10c0c",
   "tag": "b194a",
-  "builtAt": "2026-12-15T02:37:21.106Z",
+  "builtAt": "2026-12-15T02:40:39.058Z",
   "critical": false,
   "notes": "",
-  "commit": "44d784de50aa",
+  "commit": "a1cb7ee34729",
   "pages": {
     "index.html": [
       "js/shared/shared-loader.js?v=bd3fd3242c",
@@ -90,7 +90,7 @@
       "js/utils/player-value.js?v=192d4c74f1",
       "js/module-loader.js?v=08959b8260",
       "js/settings.js?v=07c623f2c2",
-      "js/trade-calc.js?v=8f5c6f30cf",
+      "js/trade-calc.js?v=c43cdb473e",
       "js/post-draft.js?v=61bcda3c71",
       "js/shared/stat-catalog.js?v=e7821fa56c",
       "js/shared/league-stats.js?v=74bdf331a4",
@@ -333,7 +333,7 @@
     "js/utils/player-value.js": "192d4c74f1",
     "js/module-loader.js": "08959b8260",
     "js/settings.js": "07c623f2c2",
-    "js/trade-calc.js": "8f5c6f30cf",
+    "js/trade-calc.js": "c43cdb473e",
     "js/post-draft.js": "61bcda3c71",
     "js/shared/stat-catalog.js": "e7821fa56c",
     "js/shared/league-stats.js": "74bdf331a4",
@@ -472,11 +472,11 @@
     "reconai-shared/utils.js": "d1d19fd122",
     "reconai-shared/weekly-proj.js": "14f37c2e1b",
     "reconai-shared/yahoo-api.js": "b875759b3a",
-    "index.html": "9f26b3f140",
+    "index.html": "8cefa158df",
     "my-ai/ask.js": "60dcc192b0",
     "my-ai/panel.js": "364967a97f",
-    "landing.html": "36cec3cb74",
-    "connect-sleeper.html": "b86139fc45",
-    "upgrade.html": "20878d3aba"
+    "landing.html": "35f0eb58d0",
+    "connect-sleeper.html": "8a09950ae3",
+    "upgrade.html": "e6f43fd432"
   }
 }
