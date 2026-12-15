@@ -289,41 +289,48 @@ button,input,select{font:inherit;color:inherit}
   .back{min-height:44px;padding:0 14px;font-size:13px;border-radius:30px}
 }
 
-/* Phones side by side (owner ask 2026-12-15): like the iPad, You send and You get sit next to each other
-   as two compact columns, and ONE player list sits under both with an "Add to" switch, so the page no
-   longer stacks two long scrolling lists (the old phone page was ~2,700px of nested scrolling). */
-.phpick,.side-empty{display:none}
+/* Phones side by side (owner ask 2026-12-15): like the iPad, You send and You get sit next to each other,
+   each with its own position buttons (My Players included) and its own player list at the bottom of the
+   column, a tall list that scrolls inside the box. Names get the room; the facts line and photos drop. */
+.side-empty{display:none}
 @media (max-width:600px){
   .sides{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px}
-  .side{padding:10px 8px;gap:6px;cursor:pointer}
-  .side.on.a{box-shadow:0 0 0 1.5px var(--send) inset} .side.on.b{box-shadow:0 0 0 1.5px var(--get) inset}
+  .side{padding:10px 7px;gap:7px}
   .side-title{font-size:14px;letter-spacing:.08em}
   .side-sel,.side-sel.one{display:flex;flex-direction:column;gap:5px;overflow:visible}
   .side .fld{height:30px;padding-left:9px;width:100%;min-width:0}
-  .side .fld > span{font-size:10px;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0;max-width:52%}
+  .side .fld > span{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto;min-width:0;max-width:50%}
   .side .fld .sel{flex:1 1 auto;min-width:0;height:28px;font-size:12px;padding:0 4px}
   .rows{gap:4px}
-  .row{padding:6px 6px;gap:6px;min-width:0}
+  .row{padding:6px;gap:5px;min-width:0}
   .row .face,.row > .dot{display:none}
   .row .who b{font-size:12.5px}
   .row .who small{font-size:10.5px}
   .row .v{width:auto;font-size:12.5px}
   .rm{font-size:12px;padding:2px 0 2px 2px}
-  .side-empty{display:block;font-size:12px;color:var(--faint);padding:8px 2px;line-height:1.35}
+  .side-empty{display:block;font-size:11.5px;color:var(--faint);padding:2px 2px 0;line-height:1.35}
+  .side .posseg{flex-wrap:wrap;justify-content:flex-start;border-radius:var(--r-sm);gap:3px}
+  .side .posseg{padding:3px;gap:2px}
+  .side .posseg button{flex:0 0 auto;min-height:26px;padding:2px 6px;font-size:11px;letter-spacing:0;border-radius:999px}
+  .side .posseg .mine{flex:1 0 auto}
+  .side .filter{font-size:16px;min-height:38px;padding:8px 9px}
+  .side .filter::placeholder{font-size:12px}
+  .side .list{margin-top:-7px;max-height:none;height:min(460px,62vh);overscroll-behavior:contain}
+  .side .grp{padding:5px 8px;font-size:11.5px}
+  .side .grp .gv{font-size:8.5px}
+  .side .item{grid-template-columns:minmax(0,1fr) auto!important;column-gap:6px;min-height:40px;padding:5px 8px}
+  .side .item .nm + .c,.side .item .tm,.side .item .face{display:none!important}
+  .side .item .nm{grid-column:1;grid-row:1;font-size:12.5px;border-left:3px solid var(--pc,var(--silver));padding-left:6px}
+  .side .item .v{grid-column:2!important;grid-row:1;font-size:12px;min-width:0}
+  .side .item.pk{grid-template-columns:auto minmax(0,1fr) auto!important}
+  .side .item.pk .dot{grid-column:1}
+  .side .item.pk .nm{grid-column:2;border-left:0;padding-left:0}
+  .side .item.pk .v{grid-column:3!important}
   .side .chk{font-size:11.5px;align-items:flex-start;gap:6px}
   .side .chk input{margin-top:2px;flex:none}
   .total{padding:4px 2px 0}
   .total span{font-size:10.5px}
   .total b{font-size:19px}
-  .phpick{display:flex;flex-direction:column;gap:8px;margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px}
-  .phpick[data-side="A"]{border-color:rgba(93,173,226,.45)} .phpick[data-side="B"]{border-color:rgba(231,76,60,.45)}
-  .phpick-to{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;background:var(--charcoal);border:1px solid var(--line2);border-radius:999px}
-  .phpick-to button{border:0;background:transparent;color:var(--silver);font:600 13.5px var(--body);min-height:36px;border-radius:999px;cursor:pointer}
-  .phpick[data-side="A"] .phpick-to [data-to="A"]{background:rgba(93,173,226,.18);color:var(--send)}
-  .phpick[data-side="B"] .phpick-to [data-to="B"]{background:rgba(231,76,60,.18);color:var(--get)}
-  .phpick .list{margin-top:-8px;max-height:min(420px,58vh);overscroll-behavior:contain}
-  .phpick[data-side="A"] #posB,.phpick[data-side="A"] #qB,.phpick[data-side="A"] #listB,
-  .phpick[data-side="B"] #posA,.phpick[data-side="B"] #qA,.phpick[data-side="B"] #listA{display:none}
 }
 
 /* My Players stands out (owner ask 2026-12-04): gold outline and text, solid gold when selected. */
@@ -381,9 +388,6 @@ button,input,select{font:inherit;color:inherit}
       </section>
     </div>
 
-    <div class="phpick" id="phPick" data-side="A">
-      <div class="phpick-to" role="group" aria-label="Add players to"><button type="button" data-to="A">+ You send</button><button type="button" data-to="B">+ You get</button></div>
-    </div>
 
     <section class="verdict" aria-live="polite">
       <div class="sec">Trade analysis</div>
@@ -732,38 +736,6 @@ button,input,select{font:inherit;color:inherit}
     else if (r) { T[r.dataset.side].splice(Number(r.dataset.rm), 1); render(); }
   });
 
-  // ── Phones: one shared list under the two side-by-side columns (owner ask 2026-12-15) ──
-  // The position buttons, filter and list of each side move into #phPick on a phone and back into
-  // their side above 600px. The ids and handlers stay the same; "+ You send / + You get" or a tap on
-  // a column picks which side the list adds to.
-  (function () {
-    var mq = window.matchMedia ? window.matchMedia('(max-width:600px)') : null, pick = $('phPick');
-    var parts = { A: ['posA', 'qA', 'listA'], B: ['posB', 'qB', 'listB'] };
-    function setSide(s) {
-      pick.dataset.side = s;
-      document.querySelector('.side.a').classList.toggle('on', s === 'A');
-      document.querySelector('.side.b').classList.toggle('on', s === 'B');
-    }
-    function place() {
-      var phone = !!(mq && mq.matches);
-      ['A', 'B'].forEach(function (s) {
-        var side = document.querySelector('.side.' + s.toLowerCase()), before = side.querySelector('.total');
-        if (s === 'B') before = side.querySelector('.chk');
-        parts[s].forEach(function (id) { var el = $(id); if (phone) pick.appendChild(el); else side.insertBefore(el, before); });
-      });
-      if (phone) setSide(pick.dataset.side || 'A'); else { document.querySelectorAll('.side.on').forEach(function (x) { x.classList.remove('on'); }); }
-    }
-    pick.addEventListener('click', function (e) { var b = e.target.closest('[data-to]'); if (b) setSide(b.dataset.to); });
-    document.querySelector('.sides').addEventListener('click', function (e) {
-      if (!(mq && mq.matches) || e.target.closest('select,button,input,label')) return;
-      var side = e.target.closest('.side'); if (!side) return;
-      setSide(side.classList.contains('b') ? 'B' : 'A');
-      pick.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-    if (mq) { if (mq.addEventListener) mq.addEventListener('change', place); else if (mq.addListener) mq.addListener(place); }
-    place();
-  })();
-
   // ── Who you're dealing with ──────────────────────────────────────────────
   $('dnaSel').innerHTML = [DNA[5]].concat(DNA.slice(0, 5)).map(function (d) { return '<option value="' + d.k + '">' + (d.k === 'NONE' ? 'Not sure' : 'The ' + d.l) + '</option>'; }).join('');
   $('dnaSel').addEventListener('change', function () { T.dna = this.value; render(); });
@@ -884,7 +856,7 @@ button,input,select{font:inherit;color:inherit}
     if (!DATA) return;
     $('dnaSel').value = T.dna;
     ['A', 'B'].forEach(function (s) {
-      $('rows' + s).innerHTML = T[s].map(function (it, i) { return rowHTML(it, s, i); }).join('') || '<div class="side-empty">' + (s === 'A' ? 'Add the players and picks you send from the list below.' : 'Add what you get back from the list below.') + '</div>';
+      $('rows' + s).innerHTML = T[s].map(function (it, i) { return rowHTML(it, s, i); }).join('') || '<div class="side-empty">' + (s === 'A' ? 'Tap players below to add them.' : 'Tap players below to add them.') + '</div>';
       renderList(s);
     });
     renderGuide(); renderStatusGuide();
