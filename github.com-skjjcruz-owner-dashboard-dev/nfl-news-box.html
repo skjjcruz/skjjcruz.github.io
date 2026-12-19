@@ -8,6 +8,7 @@
      CBS straight from the browser, and (My Players) Sleeper's public API;
      story pictures come from ESPN's and CBS's image hosts. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://dhqfootball.com https://site.api.espn.com https://www.rotowire.com https://www.cbssports.com https://api.sleeper.app; base-uri 'self'; object-src 'none'; form-action 'none'">
+<link rel="preconnect" href="https://wsrv.nl">
 <title>NFL News Box</title>
 <style>
   :root { --bg:#f4f5f7; --card:#fff; --text:#16181d; --muted:#666c78; --line:#e2e4e9; --accent:#c8102e; --new:#fff6d6; }
@@ -239,8 +240,12 @@ function render() {
     if (n.fresh) li.className = 'fresh';
     if (n.image) {
       const t = document.createElement('a'); t.className = 'thumb'; t.href = n.link; t.target = '_blank'; t.rel = 'noopener'; t.tabIndex = -1; t.setAttribute('aria-hidden', 'true');
-      const img = document.createElement('img'); img.src = n.image; img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
-      img.onerror = () => t.remove();
+      // Photos load fast (owner ask 2026-12-19): the feeds' pictures are full size (Yahoo 1-3 MB,
+      // PFT 1920x1080) for a 112x74 thumbnail, so they come through wsrv.nl, a free image resizer
+      // that caches them: about 6 KB each. If it fails, the original picture; if that fails, no picture.
+      const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
+      img.src = 'https://wsrv.nl/?url=' + encodeURIComponent(n.image) + '&w=224&h=148&fit=cover&output=webp&q=72';
+      img.onerror = () => { if (img.dataset.orig) { t.remove(); return; } img.dataset.orig = '1'; img.src = n.image; };
       t.append(img); li.append(t);
     }
     const body = document.createElement('div'); body.className = 'body';

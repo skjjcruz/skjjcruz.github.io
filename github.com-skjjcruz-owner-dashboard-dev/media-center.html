@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://substack-post-media.s3.amazonaws.com https://substackcdn.com; connect-src 'self' https://sxshiqyxhhifvtfqawbq.supabase.co https://dhqfootball.com; frame-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://substack-post-media.s3.amazonaws.com https://substackcdn.com https://wsrv.nl; connect-src 'self' https://sxshiqyxhhifvtfqawbq.supabase.co https://dhqfootball.com; frame-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'">
 <title>DHQ Media Center</title>
 <!-- DHQ Media Center (owner ask 2026-12-02; ported from the Lab 2026-12-04).
      Four boxes: NFL News (live, nfl-news-box.html?embed), GRID 32 Substack,
@@ -206,6 +206,9 @@
         const pics = [];
         [(it.querySelector('enclosure')?.getAttribute('url') || '').trim(), inBody ? inBody[1].replace(/&amp;/g, '&') : '']
           .forEach(u => { if (/^https:\/\//.test(u)) { pics.push([u, false]); const o = orig(u); if (/^https:\/\//.test(o)) pics.push([o, false]); } });
+        // Fast photos (owner ask 2026-12-19): the first picture comes resized and cached by wsrv.nl
+        // (a free image resizer, a few KB instead of the full-size file); the ones above are the fallbacks.
+        if (pics.length) pics.unshift(['https://wsrv.nl/?url=' + encodeURIComponent(pics[0][0]) + '&w=224&h=148&fit=cover&output=webp&q=72', false]);
         const face = get('authorPhoto'); if (/^https:\/\//.test(face)) pics.push([face, true]);
         if (pics.length) {
           const t = document.createElement('a'); t.className = 'g32-pic'; t.href = href; t.target = '_blank'; t.rel = 'noopener'; t.tabIndex = -1; t.setAttribute('aria-hidden', 'true');
